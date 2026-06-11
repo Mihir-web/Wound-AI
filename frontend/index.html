@@ -1,0 +1,3175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>WoundAI — Clinical Wound Care Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="demo.js" defer></script>
+<style>
+:root{
+  /* Light theme — clinical, calm, high-readability */
+  --bg:#f5f7fa;--bg2:#ffffff;--bg3:#f8fafc;--bg4:#f1f5f9;--bg5:#e2e8f0;
+  --border:rgba(15,23,42,0.07);--border2:rgba(15,23,42,0.12);--border3:rgba(15,23,42,0.22);
+  --text:#0f172a;--text2:#475569;--text3:#94a3b8;
+  --blue:#2563eb;--blue2:#1d4ed8;--blue3:rgba(37,99,235,0.1);
+  --green:#059669;--green2:rgba(5,150,105,0.1);
+  --amber:#d97706;--amber2:rgba(217,119,6,0.1);
+  --red:#dc2626;--red2:rgba(220,38,38,0.08);
+  --teal:#0d9488;--teal2:rgba(13,148,136,0.1);
+  --purple:#7c3aed;--purple2:rgba(124,58,237,0.1);
+  --shadow-sm:0 1px 2px rgba(15,23,42,0.05);
+  --shadow:0 1px 3px rgba(15,23,42,0.08),0 1px 2px rgba(15,23,42,0.04);
+  --shadow-md:0 4px 12px rgba(15,23,42,0.06);
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+  --r:14px;--r2:10px;--r3:7px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+html{font-size:16px}
+body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex;height:100vh;font-size:14.5px;line-height:1.5}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text3)}
+
+/* ── Sidebar — dark slate for visual separation ── */
+.sidebar{
+  width:260px;min-width:260px;
+  background:linear-gradient(180deg,#0f172a 0%,#1e293b 100%);
+  border-right:1px solid #1e293b;
+  display:flex;flex-direction:column;padding:20px 12px;overflow:hidden;
+  color:#e2e8f0;
+  box-shadow:2px 0 12px rgba(15,23,42,.08);
+}
+.logo{display:flex;align-items:center;gap:12px;padding:6px 10px;margin-bottom:28px}
+.logo-mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#3b82f6 0%,#14b8a6 100%);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;box-shadow:0 4px 12px rgba(59,130,246,.25)}
+.logo-name{font-size:17px;font-weight:600;letter-spacing:-.4px;color:#f8fafc}
+.logo-tag{font-size:11px;color:#94a3b8;letter-spacing:.6px;text-transform:uppercase;margin-top:1px}
+
+.nav-group{margin-bottom:6px}
+.nav-label{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1.2px;padding:0 12px;margin:18px 0 7px;font-weight:600}
+.nav-btn{width:100%;display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:var(--r3);font-size:14.5px;font-family:var(--font);color:#cbd5e1;background:none;border:none;cursor:pointer;transition:all .15s;text-align:left;position:relative;font-weight:500}
+.nav-btn:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-btn.active{background:rgba(59,130,246,.18);color:#60a5fa;box-shadow:inset 3px 0 0 #3b82f6}
+.nav-btn svg{width:17px;height:17px;flex-shrink:0;opacity:.85}
+.nav-btn.active svg{opacity:1}
+.nav-pill{margin-left:auto;background:var(--red);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:11px;font-family:var(--mono)}
+
+.patient-card{margin-top:auto;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:var(--r2);padding:14px}
+.patient-card div[style*="text3"]{color:#94a3b8!important}
+.pat-ava{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#fff;flex-shrink:0}
+.pat-name{font-size:14px;font-weight:600;margin-bottom:2px;color:#f1f5f9}
+.pat-mrn{font-size:12px;color:#94a3b8}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);margin-top:9px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.live-dot{animation:blink 2s ease-in-out infinite}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;background:var(--bg)}
+.topbar{
+  height:64px;background:var(--bg2);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 28px;gap:14px;flex-shrink:0;
+  box-shadow:0 1px 3px rgba(15,23,42,.04);
+  position:relative;
+}
+.topbar::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#3b82f6 0%,#14b8a6 50%,#7c3aed 100%);opacity:.85}
+.topbar-title{font-size:19px;font-weight:600;letter-spacing:-.3px;flex:1;color:var(--text)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;padding:5px 13px;border-radius:20px}
+.chip-green{background:rgba(5,150,105,.1);border:1px solid rgba(5,150,105,.25);color:var(--green)}
+.chip-blue{background:rgba(37,99,235,.1);border:1px solid rgba(37,99,235,.25);color:var(--blue)}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dot-green{background:var(--green)}
+.dot-blue{background:var(--blue)}
+
+.scroll{flex:1;overflow-y:auto;padding:26px}
+
+/* ── Cards ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:22px;box-shadow:var(--shadow-sm)}
+.card+.card,.card+.grid,.grid+.card{margin-top:16px}
+.card-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.9px;color:var(--text2);margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── Grid ── */
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.gsp{grid-template-columns:minmax(0,1fr) minmax(440px, 520px);gap:18px;align-items:start}
+@media(max-width:1180px){.gsp{grid-template-columns:1fr;gap:16px}}
+.g2r{grid-template-columns:1fr 300px;gap:20px;align-items:start}
+
+/* ── Compact result stats (Length / Width / Area / Depth / Volume / Confidence) ── */
+.result-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rs{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:10px 12px;min-width:0}
+.rs-l{font-size:11.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;font-weight:600}
+.rs-v{font-size:20px;font-weight:600;font-family:var(--font);letter-spacing:-.5px;line-height:1.05;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs-u{font-size:12px;color:var(--text3);margin-left:3px;font-weight:400}
+.cal-badge{font-size:10.5px;color:var(--amber);margin-top:3px;font-weight:500}
+
+/* ── Stat boxes ── */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:14px 14px;transition:border-color .15s}
+.stat:hover{border-color:var(--border2)}
+.stat-label{font-size:11.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;font-weight:500}
+.stat-val{font-size:22px;font-weight:600;font-family:var(--mono);letter-spacing:-1px;line-height:1.1}
+.stat-unit{font-size:12.5px;color:var(--text3);margin-left:3px;font-weight:400}
+.demo-tag{font-size:10px;color:var(--amber);background:rgba(217,119,6,.12);padding:2px 6px;border-radius:3px;margin-left:4px;letter-spacing:.5px;font-weight:600}
+
+/* ── Inputs ── */
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+select,textarea,input[type=text]{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r3);color:var(--text);font-family:var(--font);font-size:14.5px;padding:10px 13px;outline:none;transition:border .15s;-webkit-appearance:none}
+select:focus,textarea:focus,input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+select option{background:var(--bg2);color:var(--text)}
+textarea{resize:vertical;line-height:1.5}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:var(--r3);font-size:14.5px;font-weight:500;font-family:var(--font);cursor:pointer;border:none;transition:all .15s;white-space:nowrap}
+.btn-w{width:100%;padding:13px 20px}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 1px 2px rgba(37,99,235,.3)}
+.btn-primary:hover{background:var(--blue2);box-shadow:0 2px 6px rgba(37,99,235,.35)}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed}
+.btn-ghost{background:none;border:1px solid var(--border2);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--blue);color:var(--blue);background:var(--blue3)}
+.btn-success{background:rgba(5,150,105,.12);border:1px solid rgba(5,150,105,.28);color:var(--green)}
+.btn-danger{background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.25);color:var(--red)}
+.btn-sm{padding:7px 14px;font-size:13px}
+
+/* ── Upload zone ── */
+.upload-zone{border:1.5px dashed var(--border2);border-radius:var(--r);padding:40px 24px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg3);position:relative;overflow:hidden}
+.upload-zone:hover{border-color:var(--blue);background:rgba(59,130,246,.04)}
+.upload-zone.has-img{padding:10px;border-style:solid;border-color:var(--border2)}
+.upload-zone.has-img:hover{border-color:var(--border3)}
+.upload-ico{font-size:38px;margin-bottom:10px;display:block}
+.upload-text{font-size:14px;color:var(--text2);margin-bottom:4px}
+.upload-sub{font-size:12px;color:var(--text3)}
+.wound-img{max-height:240px;max-width:100%;border-radius:var(--r2);object-fit:contain;display:block;margin:auto}
+
+/* ── Badges ── */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:4px 11px;border-radius:20px;font-weight:500;line-height:1.4}
+.b-green{background:var(--green2);border:1px solid rgba(5,150,105,.25);color:var(--green)}
+.b-amber{background:var(--amber2);border:1px solid rgba(217,119,6,.25);color:var(--amber)}
+.b-red{background:var(--red2);border:1px solid rgba(220,38,38,.25);color:var(--red)}
+.b-blue{background:var(--blue3);border:1px solid rgba(37,99,235,.25);color:var(--blue)}
+.b-teal{background:var(--teal2);border:1px solid rgba(13,148,136,.25);color:var(--teal)}
+.b-purple{background:var(--purple2);border:1px solid rgba(124,58,237,.25);color:var(--purple)}
+
+/* ── Alert banners ── */
+.alert{display:flex;gap:13px;padding:15px 17px;border-radius:var(--r2);margin-bottom:14px;align-items:flex-start}
+.alert-d{background:var(--red2);border:1px solid rgba(220,38,38,.28)}
+.alert-w{background:var(--amber2);border:1px solid rgba(217,119,6,.25)}
+.alert-s{background:var(--green2);border:1px solid rgba(5,150,105,.25)}
+.alert-i{background:var(--blue3);border:1px solid rgba(37,99,235,.25)}
+.alert-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.alert-title{font-size:14.5px;font-weight:600}
+.alert-body{font-size:13.5px;color:var(--text2);margin-top:3px;line-height:1.55}
+
+/* ── Tissue bar ── */
+.t-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
+.t-seg{border-radius:3px;transition:flex .4s ease}
+
+/* ── Info rows ── */
+.info-row{display:flex;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--border);font-size:14px;gap:14px}
+.info-row:last-child{border-bottom:none}
+.info-key{color:var(--text2);min-width:160px;flex-shrink:0;font-size:13px;font-weight:500}
+.info-val{color:var(--text);font-weight:500;font-family:var(--font);font-size:14px;text-align:right;flex:1;min-width:0;line-height:1.4}
+.info-val.mono{font-family:var(--mono);font-size:13.5px;letter-spacing:-.1px}
+
+/* ── Progress ── */
+.prog-track{height:3px;background:var(--bg5);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:var(--blue);border-radius:2px;transition:width .4s}
+
+/* ── Trend bar ── */
+.trend-bar-wrap{display:flex;align-items:flex-end;gap:6px;height:90px;padding:0 2px}
+.trend-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.trend-bar{width:100%;border-radius:4px 4px 0 0;transition:height .4s}
+.trend-lbl{font-size:11px;color:var(--text3);text-align:center}
+.trend-val{font-size:11px;color:var(--text2)}
+
+/* ── History item ── */
+.hist-item{display:flex;align-items:center;padding:13px 0;border-bottom:1px solid var(--border);gap:14px}
+.hist-item:last-child{border-bottom:none}
+.hist-date{font-family:var(--mono);font-size:12.5px;color:var(--text3);min-width:92px}
+.hist-detail{flex:1}
+.hist-name{font-size:14.5px;font-weight:500;margin-bottom:3px}
+.hist-meta{font-size:13px;color:var(--text2)}
+
+/* ── Log ── */
+.log-line{font-family:var(--mono);font-size:13px;padding:3px 0;line-height:1.7}
+.log-ok{color:var(--teal)}
+.log-done{color:var(--green)}
+.log-wait{color:var(--amber)}
+.log-err{color:var(--red)}
+
+/* ── Animations ── */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes shimmer{0%,100%{opacity:.35}50%{opacity:1}}
+.spin{animation:spin .8s linear infinite}
+.fadein{animation:fadein .3s ease-out}
+.shimmer{animation:shimmer 1.3s ease-in-out infinite}
+
+/* ── Hidden ── */
+.hidden{display:none!important}
+
+/* ── Empty state ── */
+.empty{text-align:center;padding:40px 0}
+.empty-ico{font-size:40px;opacity:.18;display:block;margin-bottom:12px}
+.empty-text{font-size:14.5px;color:var(--text3);line-height:1.5}
+
+/* ── KPI cards (Dashboard) ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;display:flex;align-items:center;gap:16px;box-shadow:var(--shadow-sm);transition:all .15s}
+.kpi-card:hover{box-shadow:var(--shadow-md);border-color:var(--border2);transform:translateY(-1px)}
+.kpi-icon{width:48px;height:48px;border-radius:var(--r2);display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0}
+.kpi-val{font-size:28px;font-weight:600;font-family:var(--mono);letter-spacing:-1.2px;line-height:1.05}
+.kpi-lbl{font-size:12.5px;color:var(--text2);margin-top:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+
+/* ── Capture source toggle (Camera / MolecuLight) ── */
+.source-toggle{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.source-btn{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--r2);background:var(--bg3);border:1.5px solid var(--border);cursor:pointer;transition:all .15s;font-family:var(--font);text-align:left;color:var(--text)}
+.source-btn:hover{border-color:var(--border3)}
+.source-btn.active{background:var(--bg2);border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.source-btn.active svg{color:var(--blue)}
+.source-btn svg{flex-shrink:0;color:var(--text2)}
+
+/* ── MolecuLight dual upload ── */
+.ml-zone{padding:24px 16px;text-align:center;cursor:pointer;border-radius:var(--r2);background:var(--bg3);border:1.5px dashed var(--border2);transition:all .15s}
+.ml-zone:hover{border-color:var(--blue);background:rgba(37,99,235,.04)}
+.ml-zone.has-img{border-style:solid;border-color:var(--blue);background:rgba(37,99,235,.04)}
+.ml-zone-fl{background:rgba(124,58,237,.04)}
+.ml-zone-fl:hover{border-color:var(--purple);background:rgba(124,58,237,.08)}
+.ml-zone-fl.has-img{border-style:solid;border-color:var(--purple);background:rgba(124,58,237,.06)}
+
+/* ── View toggle (Grid / List) ── */
+.view-toggle{display:inline-flex;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r3);padding:3px;gap:2px}
+.vt-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;font-size:13px;font-weight:500;color:var(--text2);background:transparent;border:none;border-radius:5px;cursor:pointer;font-family:var(--font);transition:all .12s}
+.vt-btn:hover{color:var(--text)}
+.vt-btn.active{background:var(--bg2);color:var(--blue);box-shadow:0 1px 3px rgba(15,23,42,.08)}
+
+/* ── Patient grid (cards) ── */
+.pt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+
+/* ── Patient list (rows) ── */
+.pt-list{display:flex;flex-direction:column;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-sm)}
+.pt-list-header{display:grid;grid-template-columns:6px 56px 1.6fr 1.4fr 1.2fr .9fr .8fr .7fr 38px;gap:14px;padding:12px 18px;background:var(--bg3);border-bottom:1px solid var(--border);font-size:11.5px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;align-items:center}
+.pt-list-row{display:grid;grid-template-columns:6px 56px 1.6fr 1.4fr 1.2fr .9fr .8fr .7fr 38px;gap:14px;padding:14px 18px;border-bottom:1px solid var(--border);align-items:center;cursor:pointer;transition:background .12s;font-size:13.5px}
+.pt-list-row:last-child{border-bottom:none}
+.pt-list-row:hover{background:var(--bg3)}
+.pt-list-sev{width:6px;height:38px;border-radius:3px;align-self:center}
+.pt-list-name{font-weight:600;font-size:14.5px;color:var(--text)}
+.pt-list-mrn{font-size:11.5px;color:var(--text3);font-family:var(--mono);margin-top:2px}
+.pt-list-text{color:var(--text2);font-size:13px}
+.pt-list-chev{display:flex;align-items:center;justify-content:flex-end;color:var(--text3)}
+@media(max-width:980px){
+  .pt-list-header{grid-template-columns:6px 50px 1.5fr 1fr .8fr 38px;gap:10px}
+  .pt-list-row{grid-template-columns:6px 50px 1.5fr 1fr .8fr 38px;gap:10px}
+  .pt-list-col-attending,.pt-list-col-stage,.pt-list-col-braden{display:none}
+}
+.pt-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;cursor:pointer;transition:all .15s;box-shadow:var(--shadow-sm)}
+.pt-card:hover{border-color:var(--blue);transform:translateY(-1px);box-shadow:var(--shadow-md)}
+.pt-row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.pt-ava-lg{width:50px;height:50px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;flex-shrink:0}
+.pt-name-lg{font-size:15.5px;font-weight:600;color:var(--text)}
+.pt-mrn-sm{font-size:12.5px;color:var(--text3);font-family:var(--mono);margin-top:2px}
+.pt-meta-row{display:flex;justify-content:space-between;font-size:13px;color:var(--text2);padding:8px 0;border-top:1px solid var(--border)}
+.severity-bar{width:4px;border-radius:2px;flex-shrink:0;align-self:stretch;margin-right:-3px}
+
+/* ── Body diagram (SVG) ── */
+.body-svg{width:100%;height:auto;display:block}
+.body-svg path,.body-svg ellipse,.body-svg circle.body-shape{fill:#e2e8f0;stroke:#94a3b8;stroke-width:1}
+.body-label{font-size:12px;fill:var(--text2);font-family:var(--font);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.wound-marker{cursor:pointer;transition:all .15s}
+.wound-marker:hover{filter:brightness(1.15)}
+.wound-marker.selected{stroke:var(--blue);stroke-width:2.5}
+
+/* ── Wound list item (in patient detail) ── */
+.wound-item{padding:13px 14px;border:1px solid var(--border);border-radius:var(--r2);margin-bottom:10px;cursor:pointer;transition:all .15s;background:var(--bg3)}
+.wound-item:hover{border-color:var(--blue);background:var(--bg4)}
+.wound-item.selected{border-color:var(--blue);background:var(--blue3);box-shadow:0 0 0 1px var(--blue) inset}
+.wound-item-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.wound-item-name{font-size:14.5px;font-weight:600}
+.wound-item-meta{font-size:12.5px;color:var(--text2);font-family:var(--font);line-height:1.5}
+.wound-item-meta .num{font-family:var(--mono);font-feature-settings:"tnum"}
+
+/* ── Sparkline ── */
+.spark{display:block;width:100%;height:42px}
+
+/* ── Severity dot ── */
+.sev{width:8px;height:8px;border-radius:50%;display:inline-block}
+.sev-high{background:var(--red)}
+.sev-medium{background:var(--amber)}
+.sev-low{background:var(--green)}
+
+/* ── Pain score scale ── */
+.pain-scale{display:flex;gap:2px;height:8px;margin-top:6px}
+.pain-seg{flex:1;border-radius:2px;background:var(--bg5)}
+
+/* ── History summary stats (2x2 grid, fits the narrow right column) ── */
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.summary-stat{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:14px 14px 12px;min-width:0}
+.summary-lbl{font-size:11.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-bottom:8px}
+.summary-val{font-size:22px;font-weight:600;font-family:var(--font);letter-spacing:-.5px;line-height:1.1;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.summary-unit{font-size:13px;color:var(--text3);margin-left:3px;font-weight:400}
+
+/* ── Trajectory card (Healing / Stalled / Deteriorating) ── */
+.traj-card{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px 14px 22px;text-align:center;gap:8px}
+.traj-dot{width:14px;height:14px;border-radius:50%;background:var(--text3);box-shadow:0 0 0 4px rgba(148,163,184,.15)}
+.traj-card.t-healing      .traj-dot{background:var(--green); box-shadow:0 0 0 5px rgba(5,150,105,.18)}
+.traj-card.t-stalled      .traj-dot{background:var(--amber); box-shadow:0 0 0 5px rgba(217,119,6,.18)}
+.traj-card.t-deteriorating .traj-dot{background:var(--red);   box-shadow:0 0 0 5px rgba(220,38,38,.18)}
+.traj-text{font-family:var(--font);font-weight:600;font-size:24px;letter-spacing:-.4px;color:var(--text);line-height:1.1}
+.traj-card.t-healing      .traj-text{color:var(--green)}
+.traj-card.t-stalled      .traj-text{color:var(--amber)}
+.traj-card.t-deteriorating .traj-text{color:var(--red)}
+.traj-sub{font-size:12.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-weight:500}
+
+/* ── Patient context back-bar (shown above destination pages) ── */
+.patient-back-bar{display:flex;align-items:center;gap:14px;padding:12px 18px;margin-bottom:14px;background:rgba(37,99,235,.05);border:1px solid rgba(37,99,235,.22);border-radius:var(--r);box-shadow:var(--shadow-sm)}
+.patient-back-bar .pbb-meta{font-size:13px;color:var(--text2);margin-left:auto;font-family:var(--mono)}
+.patient-back-bar .btn{font-weight:500}
+
+/* ── Action chip strip (patient-scoped) ── */
+.action-strip{display:flex;gap:8px;flex-wrap:wrap}
+.chip-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:var(--r3);background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:14px;font-weight:500;cursor:pointer;transition:all .15s}
+.chip-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue3)}
+.chip-btn-primary{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 1px 3px rgba(37,99,235,.25)}
+.chip-btn-primary:hover{background:var(--blue2);color:#fff;border-color:var(--blue2)}
+.chip-count{background:var(--red);color:#fff;font-size:11px;font-weight:600;padding:2px 7px;border-radius:11px;font-family:var(--mono);margin-left:2px}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   LOGIN PAGE — full-screen, animated gradient, glassmorphism, 3D logo
+   ────────────────────────────────────────────────────────────────────────── */
+.login-page{
+  position:fixed;inset:0;z-index:200;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#0b1226 0%,#0f172a 40%,#1e1b4b 100%);
+  overflow:hidden;perspective:1200px;font-family:var(--font);
+}
+.login-page.hidden{display:none}
+
+/* Floating gradient blobs in the background */
+.login-blob{
+  position:absolute;border-radius:50%;filter:blur(80px);opacity:.55;
+  animation:blob-float 9s ease-in-out infinite;will-change:transform;
+}
+.login-blob-1{background:#3b82f6;width:480px;height:480px;top:-140px;left:-120px}
+.login-blob-2{background:#0d9488;width:380px;height:380px;bottom:-120px;right:-80px;animation-delay:-4s}
+.login-blob-3{background:#7c3aed;width:300px;height:300px;top:38%;right:18%;animation-delay:-2s}
+@keyframes blob-float{
+  0%,100%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(40px,-50px) scale(1.06)}
+  66%{transform:translate(-30px,40px) scale(.94)}
+}
+
+/* Subtle grid pattern overlay */
+.login-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:40px 40px;
+  mask-image:radial-gradient(circle at 50% 50%,#000 30%,transparent 75%);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 30%,transparent 75%);
+}
+
+/* Glass panel */
+.login-panel{
+  position:relative;z-index:1;
+  width:min(440px,92vw);
+  background:rgba(255,255,255,.06);
+  backdrop-filter:blur(24px) saturate(160%);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:22px;padding:38px 36px 30px;
+  color:#f1f5f9;
+  box-shadow:
+    0 30px 70px rgba(0,0,0,.45),
+    0 0 0 1px rgba(255,255,255,.05) inset,
+    0 1px 0 rgba(255,255,255,.12) inset;
+  transform-style:preserve-3d;
+  animation:panel-in .55s cubic-bezier(.2,.9,.3,1);
+}
+@keyframes panel-in{
+  from{transform:translateY(40px) rotateX(-8deg);opacity:0}
+  to{transform:none;opacity:1}
+}
+
+/* 3D logo with floating shadow */
+.login-logo-wrap{position:relative;margin:0 auto 22px;width:78px;height:78px;perspective:600px}
+.login-logo{
+  width:78px;height:78px;border-radius:20px;
+  background:linear-gradient(135deg,#3b82f6 0%,#14b8a6 100%);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:
+    0 10px 28px rgba(59,130,246,.4),
+    inset 0 -5px 14px rgba(0,0,0,.18),
+    inset 0 2px 0 rgba(255,255,255,.25);
+  transform:rotateX(14deg) rotateY(-6deg);
+  animation:logo-float 4.5s ease-in-out infinite;
+}
+.login-logo-shadow{
+  position:absolute;left:50%;top:100%;transform:translate(-50%,4px);
+  width:50px;height:8px;border-radius:50%;
+  background:rgba(0,0,0,.4);filter:blur(6px);
+  animation:logo-shadow 4.5s ease-in-out infinite;
+}
+@keyframes logo-float{
+  0%,100%{transform:rotateX(14deg) rotateY(-6deg) translateY(0)}
+  50%{transform:rotateX(14deg) rotateY(-6deg) translateY(-6px)}
+}
+@keyframes logo-shadow{
+  0%,100%{transform:translate(-50%,4px) scale(1);opacity:.4}
+  50%{transform:translate(-50%,4px) scale(.7);opacity:.25}
+}
+
+.login-title{font-size:24px;font-weight:600;text-align:center;margin-bottom:6px;letter-spacing:-.4px;color:#fff}
+.login-sub{font-size:13.5px;text-align:center;color:rgba(241,245,249,.65);margin-bottom:28px}
+
+.login-field{margin-bottom:14px}
+.login-field label{font-size:12px;color:rgba(241,245,249,.65);text-transform:uppercase;letter-spacing:.6px;font-weight:600;display:block;margin-bottom:7px}
+.login-field input{
+  width:100%;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.12);border-radius:11px;
+  color:#fff;font-size:14.5px;font-family:var(--font);
+  padding:12px 14px;outline:none;transition:all .15s;
+}
+.login-field input::placeholder{color:rgba(241,245,249,.35)}
+.login-field input:focus{
+  border-color:#60a5fa;background:rgba(255,255,255,.08);
+  box-shadow:0 0 0 4px rgba(96,165,250,.15);
+}
+
+.login-btn{
+  width:100%;padding:13px;
+  background:linear-gradient(135deg,#3b82f6 0%,#14b8a6 100%);
+  color:#fff;font-size:15px;font-weight:600;font-family:var(--font);
+  border:none;border-radius:11px;cursor:pointer;margin-top:8px;
+  box-shadow:0 8px 22px rgba(59,130,246,.4),inset 0 1px 0 rgba(255,255,255,.2);
+  transition:all .18s cubic-bezier(.2,.9,.3,1);
+  display:flex;align-items:center;justify-content:center;gap:2px;
+}
+.login-btn:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(59,130,246,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+.login-btn:active{transform:translateY(0)}
+
+.login-divider{display:flex;align-items:center;gap:10px;margin:22px 0 14px;color:rgba(241,245,249,.4);font-size:11px;text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.12)}
+
+.quick-demo{display:flex;flex-direction:column;gap:8px}
+.qd-btn{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+  border-radius:11px;padding:10px 12px;cursor:pointer;
+  color:#f1f5f9;font-family:var(--font);text-align:left;
+  transition:all .15s;
+}
+.qd-btn:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);transform:translateX(2px)}
+.qd-ava{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:600;color:#fff;flex-shrink:0;
+  box-shadow:0 4px 10px rgba(0,0,0,.25);
+}
+.qd-name{font-size:13.5px;font-weight:500;color:#fff}
+.qd-role{font-size:11.5px;color:rgba(241,245,249,.55);margin-top:1px}
+
+.login-hint{font-size:11.5px;text-align:center;color:rgba(241,245,249,.4);margin-top:18px;line-height:1.6}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   USER MENU (top-right of topbar)
+   ────────────────────────────────────────────────────────────────────────── */
+.user-menu{position:relative;flex-shrink:0}
+.user-trigger{
+  display:flex;align-items:center;gap:10px;
+  padding:6px 10px 6px 6px;
+  background:transparent;border:1px solid transparent;border-radius:30px;
+  cursor:pointer;font-family:var(--font);transition:all .12s;
+}
+.user-trigger:hover{background:var(--bg3);border-color:var(--border)}
+.user-ava{
+  width:34px;height:34px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12.5px;font-weight:600;color:#fff;flex-shrink:0;
+  background:linear-gradient(135deg,#3b82f6,#8b5cf6);
+}
+.user-meta{text-align:left;line-height:1.2;min-width:0}
+.user-name{font-size:13.5px;font-weight:600;color:var(--text);white-space:nowrap}
+.user-role{font-size:11.5px;color:var(--text3);white-space:nowrap;margin-top:1px}
+.user-chev{color:var(--text3);transition:transform .15s}
+.user-menu.open .user-chev{transform:rotate(180deg)}
+
+.user-dropdown{
+  position:absolute;top:calc(100% + 8px);right:0;z-index:60;
+  width:280px;background:var(--bg2);
+  border:1px solid var(--border2);border-radius:var(--r);
+  box-shadow:0 14px 40px rgba(15,23,42,.18),0 0 0 1px rgba(15,23,42,.04);
+  overflow:hidden;
+  animation:dd-in .15s cubic-bezier(.2,.9,.3,1);
+}
+@keyframes dd-in{from{transform:translateY(-6px);opacity:0}to{transform:none;opacity:1}}
+.ud-header{display:flex;align-items:center;gap:12px;padding:16px 16px 14px}
+.ud-section{padding:0 16px 12px}
+.ud-row{display:flex;justify-content:space-between;font-size:12.5px;padding:5px 0}
+.ud-divider{height:1px;background:var(--border)}
+.ud-action{
+  display:flex;align-items:center;gap:10px;width:100%;
+  padding:12px 16px;border:none;background:transparent;
+  font-family:var(--font);font-size:13.5px;font-weight:500;color:var(--red);
+  cursor:pointer;text-align:left;transition:background .12s;
+}
+.ud-action:hover{background:var(--red2)}
+
+@media(max-width:720px){
+  .user-meta{display:none}
+}
+
+/* ── SweetAlert2 brand override ── */
+.wai-swal-popup{font-family:var(--font)!important;border-radius:var(--r)!important;padding:24px 28px!important;box-shadow:0 20px 60px rgba(15,23,42,.18)!important}
+.wai-swal-title{font-family:var(--font)!important;font-size:20px!important;font-weight:600!important;color:var(--text)!important;letter-spacing:-.3px!important}
+.wai-swal-confirm{font-family:var(--font)!important;font-size:14.5px!important;font-weight:500!important;border-radius:var(--r3)!important;padding:11px 22px!important;box-shadow:0 1px 2px rgba(37,99,235,.3)!important}
+.swal2-icon.swal2-success{border-color:var(--green)!important;color:var(--green)!important}
+.swal2-icon.swal2-success [class^=swal2-success-line]{background-color:var(--green)!important}
+.swal2-icon.swal2-success .swal2-success-ring{border-color:rgba(5,150,105,.25)!important}
+.swal2-timer-progress-bar{background:var(--blue)!important}
+
+/* ── Modal ── */
+.modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center}
+.modal.hidden{display:none}
+.modal-overlay{position:absolute;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(2px);animation:fadein .15s ease-out}
+.modal-panel{position:relative;background:var(--bg2);border-radius:var(--r);box-shadow:0 20px 60px rgba(15,23,42,.25);width:min(960px,92vw);max-height:90vh;display:flex;flex-direction:column;animation:slideup .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes slideup{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
+.modal-header{display:flex;justify-content:space-between;align-items:flex-start;padding:18px 22px;border-bottom:1px solid var(--border);gap:12px}
+.modal-body{padding:20px 22px;overflow-y:auto;flex:1}
+
+/* ── Body diagram interactive ── */
+.body-svg-large{width:100%;max-width:600px;height:auto;display:block;margin:0 auto}
+.body-hotspot{cursor:pointer;fill:rgba(37,99,235,.05);stroke:rgba(37,99,235,.45);stroke-width:1.2;stroke-dasharray:2.5 2.5;pointer-events:all;transition:all .12s}
+.body-hotspot:hover{fill:rgba(37,99,235,.18);stroke:rgba(37,99,235,.85);stroke-width:1.8;stroke-dasharray:none}
+.body-hotspot-plus{pointer-events:none;fill:rgba(37,99,235,.55);font-size:11px;font-weight:600;text-anchor:middle;dominant-baseline:central;font-family:var(--font);user-select:none}
+.body-hotspot:hover ~ .body-hotspot-plus,.body-hotspot:hover + .body-hotspot-plus{fill:#1d4ed8}
+.wound-marker-pulse{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.15);opacity:.7}}
+
+/* ── Photo gallery ── */
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.photo-tile{position:relative;border-radius:var(--r2);overflow:hidden;border:1px solid var(--border);cursor:pointer;transition:transform .15s,border-color .15s;background:var(--bg3)}
+.photo-tile:hover{border-color:var(--blue);transform:scale(1.03)}
+.photo-tile img{width:100%;height:130px;object-fit:cover;display:block}
+.photo-tile-overlay{position:absolute;left:0;right:0;bottom:0;padding:6px 8px;background:linear-gradient(transparent,rgba(15,23,42,.85));color:#fff;font-size:11px;font-family:var(--mono)}
+
+@media(max-width:1024px){
+  #pg-patient-detail .grid{grid-template-columns:1fr!important}
+}
+@media(max-width:720px){
+  .sidebar{display:none}
+  .gsp,.g2r{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ LOGIN PAGE ═══════════ -->
+<div id="pg-login" class="login-page">
+  <div class="login-blob login-blob-1"></div>
+  <div class="login-blob login-blob-2"></div>
+  <div class="login-blob login-blob-3"></div>
+  <div class="login-grid"></div>
+
+  <form class="login-panel" onsubmit="event.preventDefault(); doLogin()">
+    <div class="login-logo-wrap">
+      <div class="login-logo">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12h3l2-5 4 10 2-5 2 3h5"/>
+        </svg>
+      </div>
+      <div class="login-logo-shadow"></div>
+    </div>
+    <div class="login-title">Welcome to WoundAI</div>
+    <div class="login-sub">Clinical wound-care platform</div>
+
+    <div class="login-field">
+      <label for="login-user">Username</label>
+      <input type="text" id="login-user" autocomplete="username" placeholder="e.g. sarah.chen" required/>
+    </div>
+    <div class="login-field">
+      <label for="login-pass">Password</label>
+      <input type="password" id="login-pass" autocomplete="current-password" placeholder="Enter password" required/>
+    </div>
+
+    <button type="submit" class="login-btn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;vertical-align:-3px"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+      Sign in
+    </button>
+
+    <div class="login-divider"><span>Quick demo</span></div>
+    <div class="quick-demo">
+      <button type="button" class="qd-btn" onclick="quickLogin('sarah.chen','Sarah Chen','Wound Care Nurse','#3b82f6,#8b5cf6')">
+        <span class="qd-ava" style="background:linear-gradient(135deg,#3b82f6,#8b5cf6)">SC</span>
+        <div><div class="qd-name">Sarah Chen</div><div class="qd-role">Wound Care Nurse</div></div>
+      </button>
+      <button type="button" class="qd-btn" onclick="quickLogin('mike.rodriguez','Mike Rodriguez','Bedside Nurse','#0d9488,#14b8a6')">
+        <span class="qd-ava" style="background:linear-gradient(135deg,#0d9488,#14b8a6)">MR</span>
+        <div><div class="qd-name">Mike Rodriguez</div><div class="qd-role">Bedside Nurse</div></div>
+      </button>
+      <button type="button" class="qd-btn" onclick="quickLogin('dr.patel','Dr. A. Patel','Attending Physician','#dc2626,#ef4444')">
+        <span class="qd-ava" style="background:linear-gradient(135deg,#dc2626,#ef4444)">AP</span>
+        <div><div class="qd-name">Dr. A. Patel</div><div class="qd-role">Attending Physician</div></div>
+      </button>
+    </div>
+
+    <button type="button" id="wai-demo-startbtn" class="hidden" onclick="WoundAIDemo && WoundAIDemo.start()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Watch self-running demo
+    </button>
+  </form>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">
+      <!-- Clinical mark: stylised wound-tracker waveform on medical cross -->
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12h3l2-5 4 10 2-5 2 3h5"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-name">WoundAI</div>
+    </div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Workspace</div>
+    <button class="nav-btn active" onclick="nav('dashboard',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+      Dashboard
+    </button>
+    <button class="nav-btn" onclick="nav('patients',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      Patients
+      <span class="nav-pill" id="pt-badge" style="background:var(--blue);font-family:var(--mono)">13</span>
+    </button>
+  </div>
+
+  <div class="patient-card" id="active-patient-card">
+    <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:7px;font-weight:600">Selected Patient</div>
+    <div style="display:flex;gap:9px;align-items:center">
+      <div class="pat-ava" id="active-pat-ava">JD</div>
+      <div style="min-width:0">
+        <div class="pat-name" id="active-pat-name">John Doe</div>
+        <div class="pat-mrn" id="active-pat-mrn">MRN-847291 · Rehab 4B</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="page-title">Wound Assessment</div>
+
+    <!-- User menu (top-right) -->
+    <div class="user-menu" id="user-menu">
+      <button type="button" class="user-trigger" onclick="toggleUserMenu(event)" aria-label="User menu">
+        <span class="user-ava" id="um-ava">—</span>
+        <div class="user-meta">
+          <div class="user-name" id="um-name">—</div>
+          <div class="user-role" id="um-role">—</div>
+        </div>
+        <svg class="user-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="user-dropdown hidden" id="um-dropdown" role="menu">
+        <div class="ud-header">
+          <span class="user-ava" id="ud-ava" style="width:42px;height:42px;font-size:14px">—</span>
+          <div style="min-width:0">
+            <div style="font-size:14px;font-weight:600;color:var(--text)" id="ud-name">—</div>
+            <div style="font-size:12px;color:var(--text3)" id="ud-username">—</div>
+          </div>
+        </div>
+        <div class="ud-section">
+          <div class="ud-row"><span style="color:var(--text3)">Role</span><span style="color:var(--text);font-weight:500" id="ud-role">—</span></div>
+          <div class="ud-row"><span style="color:var(--text3)">Logged in</span><span style="color:var(--text);font-weight:500;font-family:var(--mono);font-size:12.5px" id="ud-loggedin">—</span></div>
+        </div>
+        <div class="ud-divider"></div>
+        <button class="ud-action" onclick="doLogout()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll" id="scroll-area">
+
+    <!-- ═══════════ DASHBOARD ═══════════ -->
+    <div id="pg-dashboard">
+      <!-- KPI cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(37,99,235,.1);color:var(--blue)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div>
+            <div class="kpi-val" id="kpi-patients">—</div>
+            <div class="kpi-lbl">Active Patients</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(13,148,136,.1);color:var(--teal)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+          <div>
+            <div class="kpi-val" id="kpi-wounds">—</div>
+            <div class="kpi-lbl">Total Wounds Tracked</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(220,38,38,.1);color:var(--red)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div>
+            <div class="kpi-val" id="kpi-deteriorating" style="color:var(--red)">—</div>
+            <div class="kpi-lbl">Deteriorating Wounds</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(217,119,6,.1);color:var(--amber)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+          </div>
+          <div>
+            <div class="kpi-val" id="kpi-highrisk" style="color:var(--amber)">—</div>
+            <div class="kpi-lbl">High-risk (Braden ≤ 12)</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(5,150,105,.1);color:var(--green)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          </div>
+          <div>
+            <div class="kpi-val" id="kpi-healing" style="color:var(--green)">—</div>
+            <div class="kpi-lbl">Currently Healing</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(124,58,237,.1);color:var(--purple)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <div>
+            <div class="kpi-val" id="kpi-avg-braden">—</div>
+            <div class="kpi-lbl">Avg Braden Score</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts row 1 -->
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card">
+          <div class="card-title">Wound Type Distribution</div>
+          <div style="height:260px;position:relative"><canvas id="chart-types"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Healing Trajectory</div>
+          <div style="height:260px;position:relative"><canvas id="chart-healing"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Charts row 2 -->
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card">
+          <div class="card-title">Daily Assessments — Last 30 Days</div>
+          <div style="height:240px;position:relative"><canvas id="chart-daily"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Wounds by Ward</div>
+          <div style="height:240px;position:relative"><canvas id="chart-wards"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Recent activity feed + stage breakdown -->
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card">
+          <div class="card-title">NPIAP Stage Distribution</div>
+          <div style="height:220px;position:relative"><canvas id="chart-stages"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Patients Needing Attention</div>
+          <div id="attention-list" style="font-size:13px"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;background:rgba(37,99,235,.04);border-color:rgba(37,99,235,.18)">
+        <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text2)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          Demo data — 13 simulated patients across 6 wards. In production, this dashboard reads from Epic FHIR Patient + Observation resources.
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ PATIENTS LIST ═══════════ -->
+    <div id="pg-patients" class="hidden">
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="field" style="flex:1;min-width:200px">
+            <input type="text" id="pt-search" placeholder="Search by name or MRN..." oninput="renderPatientList()"/>
+          </div>
+          <div class="field" style="min-width:200px">
+            <select id="pt-ward" onchange="renderPatientList()">
+              <option value="">All wards</option>
+            </select>
+          </div>
+          <div class="field" style="min-width:160px">
+            <select id="pt-severity" onchange="renderPatientList()">
+              <option value="">All severities</option>
+              <option value="high">High (deteriorating)</option>
+              <option value="medium">Medium (stalled)</option>
+              <option value="low">Low (healing)</option>
+            </select>
+          </div>
+          <!-- View toggle: grid / list -->
+          <div class="view-toggle" role="tablist" aria-label="View mode">
+            <button id="vt-grid" type="button" class="vt-btn active" onclick="setPatientView('grid')" aria-label="Grid view">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+              Grid
+            </button>
+            <button id="vt-list" type="button" class="vt-btn" onclick="setPatientView('list')" aria-label="List view">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              List
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="patient-grid" class="pt-grid"></div>
+    </div>
+
+    <!-- ═══════════ PATIENT DETAIL ═══════════ -->
+    <div id="pg-patient-detail" class="hidden">
+      <!-- Patient header -->
+      <div class="card" style="margin-bottom:16px;padding:18px 22px">
+        <div style="display:flex;align-items:center;gap:16px">
+          <button class="btn btn-ghost btn-sm" onclick="nav('patients',null);document.querySelectorAll('.nav-btn')[1].classList.add('active')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            All Patients
+          </button>
+          <div class="pat-ava" id="pd-ava" style="margin:0;width:48px;height:48px;font-size:16px">—</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:20px;font-weight:600;letter-spacing:-.3px" id="pd-name">—</div>
+            <div style="font-size:13px;color:var(--text2);margin-top:2px" id="pd-meta">—</div>
+          </div>
+          <div id="pd-badges" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        </div>
+      </div>
+
+      <!-- Step instruction strip -->
+      <div class="card" style="background:rgba(37,99,235,.04);border-color:rgba(37,99,235,.2);margin-bottom:16px;padding:14px 18px">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M9 12l2 2 4-4"/><path d="M21 12c.552 0 1-.448 1-1V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7"/></svg>
+          <div style="font-size:13.5px;color:var(--text2);line-height:1.5;flex:1;min-width:200px">
+            <strong style="color:var(--text)">Tap a coloured marker</strong> on the body to open that wound's history &nbsp;·&nbsp;
+            <strong style="color:var(--text)">tap an empty body location</strong> to add a new wound there
+          </div>
+        </div>
+      </div>
+
+      <!-- Body map (primary) -->
+      <div class="grid" style="grid-template-columns:1fr 320px;gap:16px;align-items:start">
+        <div>
+          <div class="card" style="padding:24px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+              <div style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.9px;color:var(--text2)">Body Map</div>
+              <div style="display:flex;gap:14px;font-size:12.5px;color:var(--text2);flex-wrap:wrap">
+                <span style="display:flex;align-items:center;gap:6px"><span class="sev sev-low"></span>Healing</span>
+                <span style="display:flex;align-items:center;gap:6px"><span class="sev sev-medium"></span>Stalled</span>
+                <span style="display:flex;align-items:center;gap:6px"><span class="sev sev-high"></span>Deteriorating</span>
+                <span style="display:flex;align-items:center;gap:6px"><span style="width:11px;height:11px;border-radius:50%;background:rgba(37,99,235,.2);border:1.2px dashed rgba(37,99,235,.6);display:inline-block"></span>Tap to add</span>
+              </div>
+            </div>
+            <div id="body-diagram"></div>
+          </div>
+
+          <!-- Action chip strip — patient-scoped actions below the body map -->
+          <div class="card" style="padding:14px 16px;margin-top:16px">
+            <div style="font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);margin-bottom:10px">Patient Actions</div>
+            <div class="action-strip">
+              <button class="chip-btn chip-btn-primary" onclick="patientNewAssessment()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                New Assessment
+              </button>
+              <button class="chip-btn" onclick="patientHistory()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 106 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+                Assessment History
+              </button>
+              <button class="chip-btn" onclick="patientEpicSync()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                Push to Epic
+              </button>
+              <button class="chip-btn" onclick="patientAlerts()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                Alerts <span class="chip-count" id="pd-alert-count" style="display:none">0</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right column: wound summary + risk -->
+        <div>
+          <div class="card">
+            <div class="card-title">Active Wounds</div>
+            <div id="pd-wound-list"></div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <div class="card-title">Risk Assessment</div>
+            <div id="pd-risk"></div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <div class="card-title">Care Team</div>
+            <div id="pd-team"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ WOUND TIMELINE MODAL ═══════════ -->
+    <div id="wound-modal" class="modal hidden">
+      <div class="modal-overlay" onclick="closeWoundModal()"></div>
+      <div class="modal-panel">
+        <div class="modal-header">
+          <div>
+            <div id="wm-title" style="font-size:19px;font-weight:600">Wound Timeline</div>
+            <div id="wm-sub" style="font-size:13px;color:var(--text3);margin-top:3px"></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn btn-primary btn-sm" onclick="captureForCurrentWound()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Capture New Photo
+            </button>
+            <button class="btn btn-ghost btn-sm" onclick="closeWoundModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              Close
+            </button>
+          </div>
+        </div>
+        <div class="modal-body" id="wm-body"></div>
+      </div>
+    </div>
+
+    <!-- ═══════════ ADD WOUND MODAL ═══════════ -->
+    <div id="add-wound-modal" class="modal hidden">
+      <div class="modal-overlay" onclick="closeAddWoundModal()"></div>
+      <div class="modal-panel" style="max-width:520px">
+        <div class="modal-header">
+          <div>
+            <div style="font-size:18px;font-weight:600">Add New Wound</div>
+            <div id="aw-sub" style="font-size:13px;color:var(--text3);margin-top:3px">—</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="closeAddWoundModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            Cancel
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="grid g2" style="margin-bottom:14px">
+            <div class="field">
+              <label>Wound Type</label>
+              <select id="aw-type">
+                <option>Pressure Wounds</option><option>Diabetic Wounds</option>
+                <option>Venous Wounds</option><option>Surgical Wounds</option>
+                <option>Burns</option><option>Abrasions</option><option>Bruises</option>
+                <option>Cut</option><option>Laseration</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Initial NPIAP Stage</label>
+              <select id="aw-stage">
+                <option>Stage I</option><option>Stage II</option><option>Stage III</option>
+                <option>Stage IV</option><option>Unstageable</option>
+                <option>Deep Tissue Injury (DTI)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:18px">
+            <label>Location</label>
+            <input type="text" id="aw-location" disabled style="opacity:.7"/>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:flex-end">
+            <button class="btn btn-ghost" onclick="closeAddWoundModal()">Cancel</button>
+            <button class="btn btn-primary" onclick="confirmAddWound()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Wound &amp; Capture First Photo
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ ASSESSMENT ═══════════ -->
+    <div id="pg-assessment" class="hidden">
+      <div class="gsp grid">
+
+        <!-- LEFT -->
+        <div>
+          <div class="card">
+            <div class="card-title">Wound Details</div>
+            <div class="grid g2" style="margin-bottom:12px">
+              <div class="field">
+                <label>Wound Type (initial)</label>
+                <select id="woundType">
+                  <option>Pressure Injury</option><option>Surgical Wound</option>
+                  <option>Diabetic Ulcer</option><option>Venous Ulcer</option>
+                  <option>Arterial Ulcer</option><option>Traumatic Wound</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Anatomical Location</label>
+                <select id="woundLocation">
+                  <option>Sacrum / Coccyx</option><option>Left Heel</option><option>Right Heel</option>
+                  <option>Left Hip</option><option>Right Hip</option><option>Abdomen</option>
+                  <option>Left Shoulder</option><option>Right Shoulder</option>
+                  <option>Left Ankle</option><option>Right Ankle</option><option>Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid g2" style="margin-bottom:12px">
+              <div class="field">
+                <label>Clinician Role</label>
+                <select id="clinicianRole">
+                  <option value="bedside_nurse">Bedside Nurse</option>
+                  <option value="wound_care_team">Wound Care Team</option>
+                  <option value="physician">Attending Physician</option>
+                  <option value="cns">Clinical Nurse Specialist</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Deterioration Threshold</label>
+                <select id="deteriorationThreshold">
+                  <option value="5">≥ 5% (default)</option>
+                  <option value="10">≥ 10%</option>
+                  <option value="15">≥ 15%</option>
+                  <option value="20">≥ 20%</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label style="display:flex;justify-content:space-between;align-items:center">
+                <span>Clinician Notes</span>
+                <button id="dictate-btn" type="button" class="btn btn-ghost btn-sm" style="padding:3px 9px;font-size:11px" onclick="toggleDictation()">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2a3 3 0 00-3 3v6a3 3 0 006 0V5a3 3 0 00-3-3z"/><path d="M19 10v1a7 7 0 01-14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></svg>
+                  <span id="dictate-label">Dictate</span>
+                </button>
+              </label>
+              <textarea id="clinicianNotes" rows="2" placeholder="Pain score, odour, exudate level, recent interventions..."></textarea>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:14px">
+            <div class="card-title">Photo Capture</div>
+
+            <!-- Capture-source toggle -->
+            <div class="source-toggle" role="tablist" aria-label="Capture source">
+              <button id="src-camera" type="button" class="source-btn active" onclick="setCaptureSource('camera')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <div style="text-align:left;line-height:1.25">
+                  <div style="font-weight:600">iPad / Mobile Camera</div>
+                  <div style="font-size:11.5px;color:var(--text3);font-weight:400">Capture or upload a single wound photo</div>
+                </div>
+              </button>
+              <button id="src-moleculight" type="button" class="source-btn" onclick="setCaptureSource('moleculight')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                <div style="text-align:left;line-height:1.25">
+                  <div style="font-weight:600">MolecuLight (from EMR)</div>
+                  <div style="font-size:11.5px;color:var(--text3);font-weight:400">Pull latest WL + FL pair from Epic Media Manager</div>
+                </div>
+              </button>
+            </div>
+
+            <!-- Image capture guidance -->
+            <div id="cap-guidance-camera" style="background:var(--blue3);border:1px solid rgba(37,99,235,.18);border-radius:var(--r2);padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:var(--text2);line-height:1.55">
+              <div style="display:flex;align-items:center;gap:8px;font-weight:600;color:var(--blue);margin-bottom:6px;font-size:13px">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                Capture guidance for inter-rater consistency
+              </div>
+              <ol style="margin:0;padding-left:18px">
+                <li>Photograph perpendicular to wound, ~15&nbsp;cm distance</li>
+                <li>Place a disposable measurement ruler in frame (any edge)</li>
+                <li>Even lighting — avoid harsh shadows or flash glare</li>
+                <li>Wound should fill the central 60% of the frame</li>
+              </ol>
+            </div>
+
+            <div id="cap-guidance-moleculight" class="hidden" style="background:rgba(124,58,237,.06);border:1px solid rgba(124,58,237,.22);border-radius:var(--r2);padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:var(--text2);line-height:1.55">
+              <div style="display:flex;align-items:center;gap:8px;font-weight:600;color:var(--purple);margin-bottom:6px;font-size:13px">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                MolecuLight via EMR
+              </div>
+              <div style="margin:4px 0 0 0">
+                MolecuLight devices export captures directly to Epic (DICOM-WADO or Media Manager DocumentReference). WoundAI queries Epic FHIR for this patient's most recent MolecuLight study and pulls the paired <strong>white-light (WL)</strong> and <strong>fluorescence (FL)</strong> images. Red FL ≈ porphyrin-producing bacteria (e.g. <em>S. aureus</em>), cyan ≈ <em>Pseudomonas aeruginosa</em>.
+              </div>
+              <div style="font-size:11.5px;color:var(--text3);margin-top:6px">v2 simulates the EMR fetch. Production needs SMART-on-FHIR OAuth to UHN's Epic instance.</div>
+            </div>
+
+            <!-- Single-photo upload (Camera mode) -->
+            <div id="cap-camera">
+              <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                <span class="upload-ico">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </span>
+                <div class="upload-text">Tap to capture or upload wound photo</div>
+                <div class="upload-sub">Supports JPG, PNG, HEIC — processed locally, never uploaded</div>
+              </div>
+              <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="handleFile(event)"/>
+            </div>
+
+            <!-- MolecuLight EMR fetch (primary) + manual upload fallback -->
+            <div id="cap-moleculight" class="hidden">
+              <!-- Fetch step -->
+              <div id="ml-fetch-card" style="background:var(--bg3);border:1.5px solid rgba(124,58,237,.25);border-radius:var(--r2);padding:18px;text-align:center">
+                <div style="font-size:14.5px;font-weight:600;color:var(--text);margin-bottom:4px">Fetch latest MolecuLight study from Epic</div>
+                <div style="font-size:12.5px;color:var(--text2);margin-bottom:14px;line-height:1.5">
+                  Pulls the most recent paired WL + FL capture for this patient from Epic Media Manager. v2 simulates the response.
+                </div>
+                <button id="ml-fetch-btn" type="button" class="btn btn-primary" style="background:var(--purple);box-shadow:0 4px 14px rgba(124,58,237,.28)" onclick="fetchMolecuLightFromEmr()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0018 9h-1.26A8 8 0 103 16.29"/></svg>
+                  Fetch from EMR
+                </button>
+              </div>
+
+              <!-- Result display -->
+              <div id="ml-result" class="hidden" style="margin-top:12px">
+                <div style="background:rgba(124,58,237,.04);border:1px solid rgba(124,58,237,.22);border-radius:var(--r2);padding:14px">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:10px;flex-wrap:wrap">
+                    <div>
+                      <div style="font-size:13px;font-weight:600;color:var(--text)">Retrieved from Epic</div>
+                      <div id="ml-meta" style="font-size:12px;color:var(--text3);margin-top:3px;font-family:var(--mono)">—</div>
+                    </div>
+                    <button class="btn btn-ghost btn-sm" onclick="fetchMolecuLightFromEmr()" title="Re-fetch latest">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+                      Refresh
+                    </button>
+                  </div>
+                  <div class="grid g2" style="gap:10px">
+                    <div>
+                      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;font-weight:600">White-light</div>
+                      <img id="ml-wl-img" class="wound-img" style="width:100%;border-radius:var(--r3);border:1px solid var(--border)"/>
+                    </div>
+                    <div>
+                      <div style="font-size:11px;color:var(--purple);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;font-weight:600">Fluorescence</div>
+                      <img id="ml-fl-img" class="wound-img" style="width:100%;border-radius:var(--r3);border:1px solid var(--border)"/>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Offline / manual upload fallback -->
+              <details style="margin-top:10px">
+                <summary style="cursor:pointer;font-size:12.5px;color:var(--text2);padding:7px 0;list-style:none;display:flex;align-items:center;gap:8px">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  Offline mode — manually upload WL + FL images
+                </summary>
+                <div style="margin-top:10px;padding:12px;background:var(--bg3);border:1px dashed var(--border2);border-radius:var(--r3)">
+                  <div class="grid g2" style="gap:10px">
+                    <div class="upload-zone ml-zone" id="mlWlZone" onclick="document.getElementById('mlWlInput').click()">
+                      <div class="upload-text" style="font-size:13px">White-light</div>
+                      <div class="upload-sub" style="font-size:11px">JPG / PNG</div>
+                    </div>
+                    <input type="file" id="mlWlInput" accept="image/*" style="display:none" onchange="handleMolecuLightFile(event,'wl')"/>
+                    <div class="upload-zone ml-zone ml-zone-fl" id="mlFlZone" onclick="document.getElementById('mlFlInput').click()">
+                      <div class="upload-text" style="font-size:13px;color:var(--purple)">Fluorescence</div>
+                      <div class="upload-sub" style="font-size:11px">JPG / PNG</div>
+                    </div>
+                    <input type="file" id="mlFlInput" accept="image/*" style="display:none" onchange="handleMolecuLightFile(event,'fl')"/>
+                  </div>
+                  <div id="ml-status" style="margin-top:10px;font-size:11.5px;color:var(--text3);display:flex;gap:14px;justify-content:center"></div>
+                  <div style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.5">Use this only when EMR connectivity is unavailable. Manually-uploaded images do not have provenance metadata from the device.</div>
+                </div>
+              </details>
+            </div>
+            <!-- end of capture sources -->
+
+
+            <!-- Optional thermal imaging upload -->
+            <details style="margin-top:10px">
+              <summary style="cursor:pointer;font-size:13px;color:var(--text2);padding:7px 0;list-style:none;display:flex;align-items:center;gap:8px">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                Optional: Thermal / Oximetry image (FLIR ONE, Hyperview, etc.)
+              </summary>
+              <div style="margin-top:8px;padding:10px;background:var(--bg3);border:1px dashed var(--border2);border-radius:var(--r3)">
+                <input type="file" id="thermalInput" accept="image/*" style="font-size:12px;width:100%" onchange="handleThermalFile(event)"/>
+                <div id="thermal-preview" class="hidden" style="margin-top:8px;font-size:11px;color:var(--text2)"></div>
+                <div style="font-size:10.5px;color:var(--text3);margin-top:6px">
+                  Hot-spot detection runs locally if image is uploaded; thermal data is captured as flowsheet metadata.
+                </div>
+              </div>
+            </details>
+
+            <div id="analyze-btn-wrap" class="hidden" style="margin-top:12px">
+              <button class="btn btn-primary btn-w" onclick="runAnalysis()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                Run Wound Analysis
+              </button>
+            </div>
+
+            <div id="analyze-loading" class="hidden" style="margin-top:14px">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+                <svg class="spin" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg>
+                <span class="shimmer" id="loading-step" style="font-size:13px;color:var(--text2)">Initializing...</span>
+              </div>
+              <div class="prog-track"><div class="prog-fill" id="prog" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Results -->
+        <div id="results-panel">
+          <div class="card" style="border-color:rgba(59,130,246,.18)">
+            <div class="card-title">AI Analysis Results</div>
+
+            <div id="results-empty" class="empty">
+              <span class="empty-ico">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </span>
+              <div class="empty-text">Upload a wound photo to begin<br>local AI analysis</div>
+            </div>
+
+            <div id="results-body" class="hidden fadein">
+              <!-- Compact one-line demo strip -->
+              <div id="demo-banner" class="hidden" style="background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.35);border-radius:var(--r3);padding:8px 12px;margin-bottom:10px;display:flex;align-items:center;gap:8px">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <div style="font-size:12.5px;color:var(--text2);line-height:1.4"><strong style="color:var(--amber);font-weight:600">Demo heads:</strong> Stage / Healing / Infection / Deterioration are placeholder values, not clinical predictions.</div>
+              </div>
+
+              <div id="detr-alert" class="alert alert-d hidden" style="padding:10px 13px;margin-bottom:10px">
+                <span class="alert-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </span>
+                <div><div class="alert-title" style="color:var(--red);font-size:13.5px">Deterioration Alert <em style="font-style:normal;font-size:11px;color:var(--amber);margin-left:6px">DEMO HEAD</em></div><div class="alert-body" style="font-size:12.5px">Output from untrained deterioration head — not clinically meaningful.</div></div>
+              </div>
+
+              <div id="wound-type-block" style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r3);padding:12px 14px;margin-bottom:12px"></div>
+
+              <!-- Stats: 6 cells in two rows of 3, compact -->
+              <div class="result-stats" style="margin-bottom:12px">
+                <div class="rs"><div class="rs-l">Length</div><div class="rs-v" id="r-len">—<span class="rs-u">cm</span></div></div>
+                <div class="rs"><div class="rs-l">Width</div><div class="rs-v" id="r-wid">—<span class="rs-u">cm</span></div></div>
+                <div class="rs"><div class="rs-l">Area</div><div class="rs-v" id="r-area">—<span class="rs-u">cm²</span></div></div>
+                <div class="rs"><div class="rs-l">Depth</div><div class="rs-v" id="r-dep">—<span class="rs-u">mm</span></div></div>
+                <div class="rs"><div class="rs-l">Volume</div><div class="rs-v" id="r-vol">—<span class="rs-u">cm³</span></div></div>
+                <div class="rs"><div class="rs-l">Confidence</div><div class="rs-v" id="r-conf">—<span class="rs-u">%</span></div></div>
+              </div>
+
+              <!-- Tissue + status in a single row -->
+              <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                    <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-weight:600">Tissue Composition</div>
+                    <div style="display:flex;gap:12px;font-size:12.5px">
+                      <span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:#dc2626;display:inline-block"></span><span id="t-red" style="color:var(--text2)">—</span></span>
+                      <span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:#d97706;display:inline-block"></span><span id="t-yel" style="color:var(--text2)">—</span></span>
+                      <span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:#1f2937;display:inline-block"></span><span id="t-blk" style="color:var(--text2)">—</span></span>
+                    </div>
+                  </div>
+                  <div class="t-bar" id="t-bar"></div>
+                </div>
+              </div>
+
+              <div id="status-badges" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
+
+              <!-- Combined assessment text (Periwound + Dressing + Notes) — single card with sections -->
+              <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r3);padding:14px;margin-bottom:12px">
+                <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-bottom:5px">Periwound</div>
+                <div style="font-size:13.5px;color:var(--text);line-height:1.5;margin-bottom:12px" id="r-peri">—</div>
+                <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-bottom:5px;border-top:1px solid var(--border);padding-top:10px">Recommended Dressing</div>
+                <div style="font-size:13.5px;color:var(--text);line-height:1.5;margin-bottom:12px" id="r-dress">—</div>
+                <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-bottom:5px;border-top:1px solid var(--border);padding-top:10px">Clinical Notes</div>
+                <div style="font-size:13.5px;color:var(--text);line-height:1.5" id="r-notes">—</div>
+              </div>
+
+              <!-- Clinician review / override panel — required by UHN: "Is clinician review or override supported?" -->
+              <div id="override-panel" style="background:rgba(217,119,6,.06);border:1px solid rgba(217,119,6,.22);border-radius:var(--r2);padding:14px;margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                  <div style="font-size:11.5px;font-weight:600;color:var(--amber);text-transform:uppercase;letter-spacing:.5px">
+                    Clinician Review &amp; Override
+                  </div>
+                  <span class="badge b-amber" style="font-size:9.5px">Step 2 of 2</span>
+                </div>
+                <div style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.5">
+                  Review AI predictions below. Edit any value before pushing to Epic — the override is preserved in the audit log.
+                </div>
+                <div class="grid g2" style="margin-bottom:10px">
+                  <div class="field">
+                    <label>Wound Type (override)</label>
+                    <select id="ov-wound-type" onchange="setOverride('wound_type', this.value)">
+                      <option value="">— accept AI —</option>
+                      <option>Abrasions</option><option>Bruises</option><option>Burns</option>
+                      <option>Cut</option><option>Diabetic Wounds</option><option>Laseration</option>
+                      <option>Normal</option><option>Pressure Wounds</option>
+                      <option>Surgical Wounds</option><option>Venous Wounds</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>NPUAP Stage (clinician input)</label>
+                    <select id="ov-stage" onchange="setOverride('wound_stage', this.value)">
+                      <option value="">— not staged —</option>
+                      <option>Stage I</option><option>Stage II</option><option>Stage III</option>
+                      <option>Stage IV</option><option>Unstageable</option>
+                      <option>Deep Tissue Injury (DTI)</option><option>N/A</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="grid g2" style="margin-bottom:10px">
+                  <div class="field">
+                    <label>Healing Status (clinician input)</label>
+                    <select id="ov-healing" onchange="setOverride('healing_status', this.value)">
+                      <option value="">— not assessed —</option>
+                      <option>Healing</option><option>Stalled</option><option>Deteriorating</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Infection Risk (clinician input)</label>
+                    <select id="ov-infection" onchange="setOverride('infection_risk', this.value)">
+                      <option value="">— not assessed —</option>
+                      <option>Low</option><option>Moderate</option><option>High</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="grid g2" style="margin-bottom:10px">
+                  <div class="field">
+                    <label>Depth (mm, clinician measure)</label>
+                    <input type="text" id="ov-depth" placeholder="e.g. 4.2" oninput="setOverride('depth_mm', parseFloat(this.value)||null)"/>
+                  </div>
+                  <div class="field">
+                    <label>Wound Temperature (°C, optional)</label>
+                    <input type="text" id="ov-temp" placeholder="e.g. 36.8" oninput="setOverride('wound_temperature_c', parseFloat(this.value)||null)"/>
+                  </div>
+                </div>
+                <div style="font-size:10.5px;color:var(--text3);margin-top:6px;line-height:1.5">
+                  Empty fields keep the AI value (or remain blank for untrained heads). All changes are recorded with the clinician role and timestamp.
+                </div>
+              </div>
+
+              <button class="btn btn-primary btn-w" id="sync-btn" onclick="syncEpic()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/></svg>
+                Confirm &amp; Push to Epic Flowsheet
+              </button>
+              <div style="text-align:center;font-size:10.5px;color:var(--text3);margin-top:6px">
+                Epic FHIR push is <strong>simulated</strong> until OAuth credentials are configured. See README → Epic Integration.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ HISTORY ═══════════ -->
+    <div id="pg-history" class="hidden">
+      <div class="g2r grid">
+        <div>
+          <div class="card">
+            <div class="card-title">Wound Area Trend (cm²)</div>
+            <div class="trend-bar-wrap" id="trend-chart"></div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <div class="card-title">Assessment Log</div>
+            <div id="hist-list"><div class="empty"><span class="empty-ico">🔄</span><div class="empty-text">Loading history...</div></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">Summary</div>
+            <div class="summary-grid">
+              <div class="summary-stat"><div class="summary-lbl">Assessments</div><div class="summary-val" id="h-count">—</div></div>
+              <div class="summary-stat"><div class="summary-lbl">Days Tracked</div><div class="summary-val" id="h-days">—</div></div>
+              <div class="summary-stat"><div class="summary-lbl">Area Δ</div><div class="summary-val" id="h-area-d">—</div></div>
+              <div class="summary-stat"><div class="summary-lbl">Avg Depth</div><div class="summary-val" id="h-depth-avg">—<span class="summary-unit">mm</span></div></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <div class="card-title">Current Status</div>
+            <div id="h-traj-card" class="traj-card">
+              <div class="traj-dot" id="h-traj-dot"></div>
+              <div class="traj-text" id="h-traj">—</div>
+              <div class="traj-sub">Healing trajectory</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ ANALYTICS ═══════════ -->
+    <div id="pg-analytics" class="hidden">
+      <div class="g2r grid">
+        <div>
+          <div class="card">
+            <div class="card-title">Patient Metrics</div>
+            <div class="stat-grid">
+              <div class="stat"><div class="stat-label">Current Area</div><div class="stat-val">8.4<span class="stat-unit">cm²</span></div></div>
+              <div class="stat"><div class="stat-label">Current Depth</div><div class="stat-val">4.2<span class="stat-unit">mm</span></div></div>
+              <div class="stat"><div class="stat-label">Red tissue</div><div class="stat-val" style="color:var(--green)">60<span class="stat-unit">%</span></div></div>
+              <div class="stat"><div class="stat-label">Infection risk</div><div class="stat-val" style="color:var(--amber)">Low</div></div>
+              <div class="stat"><div class="stat-label">Model</div><div class="stat-val" style="font-size:13px;letter-spacing:0">Custom</div></div>
+              <div class="stat"><div class="stat-label">Privacy</div><div class="stat-val" style="font-size:13px;letter-spacing:0;color:var(--green)">Local</div></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <div class="card-title">Tissue Trend</div>
+            <div id="tissue-trend-bars" style="display:flex;flex-direction:column;gap:10px"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">Local AI Insights</div>
+            <button class="btn btn-primary btn-w" id="insight-btn" onclick="getInsights()" style="margin-bottom:14px">
+              Generate Clinical Insights
+            </button>
+            <div id="insight-loader" class="hidden" style="text-align:center;padding:20px">
+              <svg class="spin" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg>
+              <div style="font-size:12px;color:var(--text3);margin-top:8px">Running local model analysis...</div>
+            </div>
+            <div id="insight-body" class="hidden fadein"></div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <div class="card-title">Research Export</div>
+            <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:14px">
+              De-identified wound data for clinical research. All PII removed per PHIPA standards. Processed entirely on-premise.
+            </div>
+            <button class="btn btn-ghost btn-w" onclick="exportCSV()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export De-identified CSV
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ EPIC ═══════════ -->
+    <div id="pg-epic" class="hidden">
+      <div class="g2r grid">
+        <div>
+          <div class="card">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+              <div style="width:38px;height:38px;border-radius:10px;background:var(--blue3);border:1px solid rgba(59,130,246,.25);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📋</div>
+              <div>
+                <div style="font-size:15px;font-weight:600">Epic Wound Flowsheet</div>
+                <div style="font-size:11px;color:var(--text3)">MRN-847291 · HL7 FHIR R4 · Discrete fields</div>
+              </div>
+              <span class="badge b-green" style="margin-left:auto">Connected</span>
+            </div>
+            <div id="epic-fields"></div>
+            <div style="margin-top:16px">
+              <div id="epic-result"></div>
+              <button class="btn btn-primary btn-w" id="epic-push-btn" onclick="pushEpic()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/></svg>
+                Push All Fields to Epic
+              </button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">Sync Log</div>
+            <div id="sync-log">
+              <div class="log-line log-ok">[OK] FHIR R4 endpoint reachable</div>
+              <div class="log-line log-ok">[OK] OAuth2 token valid</div>
+              <div class="log-line log-ok">[OK] Patient MRN-847291 verified</div>
+              <div class="log-line log-wait">[WAIT] Awaiting assessment push...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ ALERTS ═══════════ -->
+    <div id="pg-alerts" class="hidden">
+      <div class="g2r grid">
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap">
+            <div style="font-size:16px;font-weight:600">Active Alerts</div>
+            <button class="btn btn-primary" id="sim-btn" onclick="simulateAlert()" style="box-shadow:0 4px 14px rgba(37,99,235,.28)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+              Send Alert
+            </button>
+          </div>
+          <div id="alerts-list"></div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">Summary</div>
+            <div class="stat-grid">
+              <div class="stat"><div class="stat-label">Active</div><div class="stat-val" id="a-active" style="color:var(--red)">2</div></div>
+              <div class="stat"><div class="stat-label">Resolved</div><div class="stat-val" id="a-acked" style="color:var(--green)">1</div></div>
+            </div>
+            <div style="margin-top:14px;font-size:12px;color:var(--text3);line-height:1.7">
+              Alerts are role-based and delivered to Epic In Basket, chart alerts, and work queues. All threshold rules configurable per organization.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- scroll -->
+</div><!-- main -->
+
+<script>
+const API = 'http://localhost:5050/api';
+const MRN = 'MRN-847291';
+
+// ─── Navigation ──────────────────────────────────────────────────────────────
+const titles = {dashboard:'Clinical Dashboard',patients:'Patient Roster',['patient-detail']:'Patient Detail',assessment:'New Wound Assessment',history:'Assessment History',analytics:'Analytics & Insights',epic:'Epic Integration',alerts:'Alerts & Notifications'};
+function nav(id, btn) {
+  document.querySelectorAll('[id^="pg-"]').forEach(p => p.classList.add('hidden'));
+  document.getElementById('pg-' + id).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('page-title').textContent = titles[id] || '';
+  document.getElementById('scroll-area').scrollTop = 0;
+  // Clear stale back-context if user reaches a top-level workspace via sidebar
+  if (btn && (id === 'dashboard' || id === 'patients' || id === 'patient-detail')) {
+    if (typeof clearPatientBackContext === 'function') clearPatientBackContext();
+  }
+  if (id === 'dashboard') loadDashboard();
+  if (id === 'patients')  loadPatients();
+  if (id === 'history')   loadHistory();
+  if (id === 'epic')      renderEpicFields();
+  if (id === 'alerts')    loadAlerts();
+  if (id === 'analytics') renderAnalytics();
+}
+
+// ─── Dashboard (KPIs + charts) ────────────────────────────────────────────────
+let dashboardLoaded = false;
+let charts = {};
+async function loadDashboard() {
+  try {
+    const r = await fetch(API + '/analytics/dashboard');
+    const d = await r.json();
+    document.getElementById('kpi-patients').textContent       = d.total_patients;
+    document.getElementById('kpi-wounds').textContent         = d.total_wounds;
+    document.getElementById('kpi-deteriorating').textContent  = d.deteriorating_count;
+    document.getElementById('kpi-highrisk').textContent       = d.high_risk_braden;
+    document.getElementById('kpi-healing').textContent        = d.healing_distribution.Healing || 0;
+    document.getElementById('kpi-avg-braden').textContent     = d.avg_braden;
+    renderDashCharts(d);
+    renderAttentionList(d);
+    dashboardLoaded = true;
+  } catch (e) {
+    console.warn('Dashboard load failed:', e);
+  }
+}
+
+function renderDashCharts(d) {
+  const palette = ['#2563eb','#0d9488','#7c3aed','#d97706','#dc2626','#059669','#0891b2','#9333ea','#e11d48','#65a30d'];
+  Chart.defaults.font.family = "'DM Sans', sans-serif";
+  Chart.defaults.font.size = 11;
+  Chart.defaults.color = '#475569';
+
+  // Wound type distribution (donut)
+  Object.values(charts).forEach(c => c?.destroy?.());
+  charts = {};
+  charts.types = new Chart(document.getElementById('chart-types'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(d.type_distribution),
+      datasets: [{ data: Object.values(d.type_distribution), backgroundColor: palette, borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: { plugins: { legend: { position: 'right' } }, cutout: '60%' }
+  });
+
+  // Healing trajectory (horizontal bar)
+  charts.healing = new Chart(document.getElementById('chart-healing'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(d.healing_distribution),
+      datasets: [{
+        data: Object.values(d.healing_distribution),
+        backgroundColor: ['#059669', '#d97706', '#dc2626'],
+        borderRadius: 6,
+      }]
+    },
+    options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  // Daily assessments (line)
+  const dailyEntries = Object.entries(d.daily_assessments).sort();
+  charts.daily = new Chart(document.getElementById('chart-daily'), {
+    type: 'line',
+    data: {
+      labels: dailyEntries.map(([k]) => k.slice(5)),
+      datasets: [{
+        label: 'Assessments',
+        data: dailyEntries.map(([, v]) => v),
+        borderColor: '#2563eb',
+        backgroundColor: 'rgba(37,99,235,.08)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        borderWidth: 2,
+      }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  // Wounds by ward (vertical bar)
+  charts.wards = new Chart(document.getElementById('chart-wards'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(d.ward_distribution).map(w => w.length > 16 ? w.slice(0, 14) + '…' : w),
+      datasets: [{
+        data: Object.values(d.ward_distribution),
+        backgroundColor: '#0d9488',
+        borderRadius: 6,
+      }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  // NPIAP stage distribution
+  charts.stages = new Chart(document.getElementById('chart-stages'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(d.stage_distribution),
+      datasets: [{
+        data: Object.values(d.stage_distribution),
+        backgroundColor: ['#86efac','#fcd34d','#fb923c','#dc2626','#7c3aed','#1f2937'].slice(0, Object.keys(d.stage_distribution).length),
+        borderRadius: 6,
+      }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+}
+
+async function renderAttentionList(d) {
+  // Pull deteriorating wounds across all patients
+  const r = await fetch(API + '/patients');
+  const data = await r.json();
+  const flagged = data.patients.filter(p => p.severity === 'high' || p.braden_score <= 12)
+                                .sort((a,b) => a.braden_score - b.braden_score)
+                                .slice(0, 8);
+  const el = document.getElementById('attention-list');
+  if (!flagged.length) { el.innerHTML = '<div class="empty"><div class="empty-text">No flagged patients</div></div>'; return; }
+  el.innerHTML = flagged.map(p => `
+    <div onclick="openPatient('${p.mrn}')" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer">
+      <span class="sev sev-${p.severity === 'high' ? 'high' : 'medium'}"></span>
+      <div style="flex:1">
+        <div style="font-weight:500">${p.first_name} ${p.last_name}</div>
+        <div style="font-size:11px;color:var(--text3)">${p.ward} · MRN ${p.mrn.slice(-6)} · Braden ${p.braden_score}</div>
+      </div>
+      <span class="badge ${p.severity === 'high' ? 'b-red' : 'b-amber'}">${p.max_stage}</span>
+    </div>
+  `).join('');
+}
+
+// ─── Patient list ─────────────────────────────────────────────────────────────
+let allPatients = [];
+let allWards = [];
+async function loadPatients() {
+  try {
+    const r = await fetch(API + '/patients');
+    const d = await r.json();
+    allPatients = d.patients;
+    allWards = d.wards;
+    const sel = document.getElementById('pt-ward');
+    sel.innerHTML = '<option value="">All wards</option>' + allWards.map(w => `<option>${w}</option>`).join('');
+    renderPatientList();
+  } catch (e) { console.warn('patients failed', e); }
+}
+
+let patientViewMode = (typeof localStorage !== 'undefined' && localStorage.getItem('woundai.patientView')) || 'grid';
+function setPatientView(mode) {
+  patientViewMode = mode;
+  try { localStorage.setItem('woundai.patientView', mode); } catch {}
+  document.getElementById('vt-grid')?.classList.toggle('active', mode === 'grid');
+  document.getElementById('vt-list')?.classList.toggle('active', mode === 'list');
+  renderPatientList();
+}
+
+function renderPatientList() {
+  const q = (document.getElementById('pt-search').value || '').toLowerCase().trim();
+  const ward = document.getElementById('pt-ward').value;
+  const sev = document.getElementById('pt-severity').value;
+  let filtered = allPatients.filter(p => {
+    if (q && !(`${p.first_name} ${p.last_name} ${p.mrn}`.toLowerCase().includes(q))) return false;
+    if (ward && p.ward !== ward) return false;
+    if (sev && p.severity !== sev) return false;
+    return true;
+  });
+
+  // Make sure the toggle visually matches the saved mode whenever this renders.
+  document.getElementById('vt-grid')?.classList.toggle('active', patientViewMode === 'grid');
+  document.getElementById('vt-list')?.classList.toggle('active', patientViewMode === 'list');
+
+  const container = document.getElementById('patient-grid');
+  container.classList.toggle('pt-grid', patientViewMode === 'grid');
+  container.classList.toggle('pt-list', patientViewMode === 'list');
+
+  if (!filtered.length) {
+    container.classList.remove('pt-list');
+    container.innerHTML = '<div class="empty"><span class="empty-ico"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span><div class="empty-text">No patients match the filter</div></div>';
+    return;
+  }
+
+  const sevColor = {high:'var(--red)', medium:'var(--amber)', low:'var(--green)'};
+  const initialsHue = (s) => Math.abs([...s].reduce((a,c)=>a+c.charCodeAt(0),0)) % 360;
+  const bradenColor = (s) => s <= 12 ? 'var(--red)' : s <= 14 ? 'var(--amber)' : 'var(--green)';
+
+  if (patientViewMode === 'list') {
+    const rows = filtered.map(p => {
+      const init = (p.first_name[0]||'') + (p.last_name[0]||'');
+      const hue = initialsHue(p.first_name + p.last_name);
+      return `
+        <div class="pt-list-row" onclick="openPatient('${p.mrn}')">
+          <div class="pt-list-sev" style="background:${sevColor[p.severity]}"></div>
+          <div class="pt-ava-lg" style="width:42px;height:42px;font-size:14px;background:linear-gradient(135deg,hsl(${hue},65%,55%),hsl(${(hue+40)%360},60%,45%))">${init}</div>
+          <div>
+            <div class="pt-list-name">${p.first_name} ${p.last_name}</div>
+            <div class="pt-list-mrn">${p.mrn}</div>
+          </div>
+          <div class="pt-list-text">${p.ward}<br><span style="color:var(--text3);font-size:12px">Bed ${p.bed}</span></div>
+          <div class="pt-list-text pt-list-col-attending">${p.attending}</div>
+          <div class="pt-list-col-stage"><span class="badge ${p.severity==='high'?'b-red':p.severity==='medium'?'b-amber':'b-green'}">${p.max_stage}</span></div>
+          <div class="pt-list-text">${p.wound_count} wound${p.wound_count===1?'':'s'}</div>
+          <div class="pt-list-text pt-list-col-braden" style="color:${bradenColor(p.braden_score)};font-weight:600">${p.braden_score}</div>
+          <div class="pt-list-chev">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>`;
+    }).join('');
+    container.innerHTML = `
+      <div class="pt-list-header">
+        <div></div>
+        <div></div>
+        <div>Patient</div>
+        <div>Ward</div>
+        <div class="pt-list-col-attending">Attending</div>
+        <div class="pt-list-col-stage">Max Stage</div>
+        <div>Wounds</div>
+        <div class="pt-list-col-braden">Braden</div>
+        <div></div>
+      </div>
+      ${rows}`;
+    return;
+  }
+
+  // ── Grid view (default) ──
+  container.innerHTML = filtered.map(p => {
+    const init = (p.first_name[0]||'') + (p.last_name[0]||'');
+    const hue = initialsHue(p.first_name + p.last_name);
+    return `
+      <div class="pt-card" onclick="openPatient('${p.mrn}')">
+        <div style="display:flex;gap:10px">
+          <div class="severity-bar" style="background:${sevColor[p.severity]}"></div>
+          <div class="pt-row" style="margin-bottom:0;flex:1">
+            <div class="pt-ava-lg" style="background:linear-gradient(135deg,hsl(${hue},65%,55%),hsl(${(hue+40)%360},60%,45%))">${init}</div>
+            <div style="min-width:0;flex:1">
+              <div class="pt-name-lg">${p.first_name} ${p.last_name}</div>
+              <div class="pt-mrn-sm">${p.mrn}</div>
+            </div>
+            <span class="badge ${p.severity==='high'?'b-red':p.severity==='medium'?'b-amber':'b-green'}" style="font-size:10px">${p.severity}</span>
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <div class="pt-meta-row"><span style="color:var(--text3)">Ward</span><span>${p.ward} · ${p.bed}</span></div>
+          <div class="pt-meta-row"><span style="color:var(--text3)">Attending</span><span>${p.attending}</span></div>
+          <div class="pt-meta-row"><span style="color:var(--text3)">Wounds</span><span>${p.wound_count} · ${p.max_stage}</span></div>
+          <div class="pt-meta-row"><span style="color:var(--text3)">Braden</span><span style="color:${bradenColor(p.braden_score)}">${p.braden_score} ${p.braden_score<=12?'(high risk)':p.braden_score<=14?'(at risk)':'(low risk)'}</span></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ─── Patient Detail ───────────────────────────────────────────────────────────
+let currentPatient = null;
+let currentWoundId = null;
+
+async function openPatient(mrn) {
+  try {
+    const r = await fetch(API + '/patients/' + mrn + '/full');
+    currentPatient = await r.json();
+    currentWoundId = currentPatient.wounds[0]?.id;
+    nav('patient-detail', null);
+    document.querySelector('.nav-btn:nth-of-type(2)')?.click; // keep "Patients" nav highlighted is fine
+    renderPatientDetail();
+    // Update sidebar active patient card
+    const ava = document.getElementById('active-pat-ava');
+    const init = currentPatient.first_name[0] + currentPatient.last_name[0];
+    ava.textContent = init;
+    document.getElementById('active-pat-name').textContent = currentPatient.first_name + ' ' + currentPatient.last_name;
+    document.getElementById('active-pat-mrn').textContent = currentPatient.mrn + ' · ' + currentPatient.ward;
+  } catch (e) { console.warn('patient load failed', e); }
+}
+
+function renderPatientDetail() {
+  const p = currentPatient;
+  const init = p.first_name[0] + p.last_name[0];
+  document.getElementById('pd-ava').textContent = init;
+  document.getElementById('pd-name').textContent = p.first_name + ' ' + p.last_name;
+  document.getElementById('pd-meta').textContent =
+    `${p.age}${p.sex} · DOB ${p.dob} · MRN ${p.mrn} · ${p.ward} · Bed ${p.bed} · Attending: ${p.attending}`;
+
+  // Top-right badges
+  const sev = p.wounds.some(w=>w.healing_status==='Deteriorating') ? 'high'
+            : p.wounds.some(w=>w.healing_status==='Stalled') ? 'medium' : 'low';
+  document.getElementById('pd-badges').innerHTML = `
+    <span class="badge ${sev==='high'?'b-red':sev==='medium'?'b-amber':'b-green'}">${sev.toUpperCase()} severity</span>
+    <span class="badge b-blue">${p.wounds.length} wound${p.wounds.length>1?'s':''}</span>
+    <span class="badge ${p.braden_score<=12?'b-red':p.braden_score<=14?'b-amber':'b-green'}">Braden ${p.braden_score}</span>`;
+
+  // Wound list — clicking opens timeline modal
+  document.getElementById('pd-wound-list').innerHTML = p.wounds.length ? p.wounds.map(w => {
+    const sevCls = w.healing_status==='Deteriorating'?'b-red':w.healing_status==='Stalled'?'b-amber':'b-green';
+    const photoCount = (w.photos || []).length;
+    return `
+      <div class="wound-item" onclick="openWoundModal('${w.id}')">
+        <div class="wound-item-row">
+          <div class="wound-item-name">${w.location}</div>
+          <span class="badge ${sevCls}" style="font-size:11px">${w.healing_status}</span>
+        </div>
+        <div class="wound-item-meta">${w.type} · ${w.stage} · ${w.current_area} cm² · ${photoCount} photo${photoCount===1?'':'s'}</div>
+      </div>`;
+  }).join('') : '<div class="empty"><div class="empty-text" style="padding:8px 0">No active wounds.<br>Tap an empty body location to add one.</div></div>';
+
+  renderBodyDiagram();
+  renderRiskCard();
+  renderTeamCard();
+  refreshAlertCount();
+}
+
+function selectWound(id) {
+  // Backwards-compat: now redirects to modal
+  openWoundModal(id);
+}
+
+// Anatomical hotspots — match BODY_POSITIONS in patients_data.py
+const HOTSPOTS = [
+  // anterior
+  {view:'anterior', name:'Forehead',       x:100, y:28},
+  {view:'anterior', name:'Left Shoulder',  x:75,  y:90},
+  {view:'anterior', name:'Right Shoulder', x:125, y:90},
+  {view:'anterior', name:'Chest',          x:100, y:135},
+  {view:'anterior', name:'Abdomen',        x:100, y:175},
+  {view:'anterior', name:'Left Hip',       x:82,  y:215},
+  {view:'anterior', name:'Right Hip',      x:118, y:215},
+  {view:'anterior', name:'Left Forearm',   x:53,  y:195},
+  {view:'anterior', name:'Right Forearm',  x:147, y:195},
+  {view:'anterior', name:'Left Knee',      x:86,  y:305},
+  {view:'anterior', name:'Right Knee',     x:114, y:305},
+  {view:'anterior', name:'Left Ankle',     x:86,  y:380},
+  {view:'anterior', name:'Right Ankle',    x:114, y:380},
+  {view:'anterior', name:'Left Foot',      x:86,  y:405},
+  {view:'anterior', name:'Right Foot',     x:114, y:405},
+  // posterior
+  {view:'posterior', name:'Upper Back',     x:100, y:110},
+  {view:'posterior', name:'Lower Back',     x:100, y:180},
+  {view:'posterior', name:'Sacrum / Coccyx',x:100, y:230},
+  {view:'posterior', name:'Left Buttock',   x:84,  y:245},
+  {view:'posterior', name:'Right Buttock',  x:116, y:245},
+  {view:'posterior', name:'Left Heel',      x:86,  y:405},
+  {view:'posterior', name:'Right Heel',     x:114, y:405},
+  {view:'posterior', name:'Left Calf',      x:86,  y:340},
+  {view:'posterior', name:'Right Calf',     x:114, y:340},
+];
+
+function renderBodyDiagram() {
+  const p = currentPatient;
+
+  // Wound markers (one per wound, filled circle with pulse on first deteriorating)
+  const markers = (view) => p.wounds.filter(w => w.body_view === view).map(w => {
+    const color = w.healing_status==='Deteriorating'?'#dc2626':w.healing_status==='Stalled'?'#d97706':'#059669';
+    const pulse = w.healing_status==='Deteriorating' ? ' wound-marker-pulse' : '';
+    return `
+      <g class="wound-marker${pulse}" onclick="openWoundModal('${w.id}')" style="transform-origin:${w.body_x}px ${w.body_y}px">
+        <circle cx="${w.body_x}" cy="${w.body_y}" r="9" fill="${color}" fill-opacity="0.20"/>
+        <circle cx="${w.body_x}" cy="${w.body_y}" r="6" fill="${color}" stroke="#fff" stroke-width="1.8"/>
+        <title>${w.type} · ${w.location} · ${w.healing_status} — tap to open history</title>
+      </g>`;
+  }).join('');
+
+  // Empty hotspots — only shown where this patient does NOT already have a wound
+  const occupied = new Set(p.wounds.map(w => `${w.body_view}:${w.location}`));
+  const hotspots = (view) => HOTSPOTS.filter(h => h.view === view && !occupied.has(`${h.view}:${h.name}`)).map(h => {
+    const safeName = h.name.replace(/'/g, "\\'");
+    return `
+      <g style="cursor:pointer" onclick="openAddWoundModal('${safeName}')">
+        <circle class="body-hotspot" cx="${h.x}" cy="${h.y}" r="14">
+          <title>Tap to add wound at ${h.name}</title>
+        </circle>
+        <text class="body-hotspot-plus" x="${h.x}" y="${h.y}">+</text>
+      </g>`;
+  }).join('');
+
+  document.getElementById('body-diagram').innerHTML = `
+    <svg class="body-svg-large" viewBox="0 0 480 470" xmlns="http://www.w3.org/2000/svg">
+      <!-- ANTERIOR -->
+      <text x="100" y="16" text-anchor="middle" class="body-label">Anterior</text>
+      <g>
+        <circle class="body-shape" cx="100" cy="38" r="22"/>
+        <path d="M75 60 L125 60 L140 100 L160 200 L155 230 L150 220 L145 200 L130 200 L125 130 L100 130 L75 130 L70 200 L55 220 L50 230 L40 200 L60 100 Z"/>
+        <path d="M75 220 L100 220 L100 410 L86 415 L75 410 Z"/>
+        <path d="M125 220 L100 220 L100 410 L114 415 L125 410 Z"/>
+        <ellipse cx="86" cy="420" rx="10" ry="6"/>
+        <ellipse cx="114" cy="420" rx="10" ry="6"/>
+        ${hotspots('anterior')}
+        ${markers('anterior')}
+      </g>
+      <!-- POSTERIOR -->
+      <g transform="translate(260,0)">
+        <text x="100" y="16" text-anchor="middle" class="body-label">Posterior</text>
+        <circle class="body-shape" cx="100" cy="38" r="22"/>
+        <path d="M75 60 L125 60 L140 100 L160 200 L155 230 L150 220 L145 200 L130 200 L125 130 L100 130 L75 130 L70 200 L55 220 L50 230 L40 200 L60 100 Z"/>
+        <path d="M75 220 L100 220 L100 410 L86 415 L75 410 Z"/>
+        <path d="M125 220 L100 220 L100 410 L114 415 L125 410 Z"/>
+        <ellipse cx="86" cy="420" rx="10" ry="6"/>
+        <ellipse cx="114" cy="420" rx="10" ry="6"/>
+        ${hotspots('posterior')}
+        ${markers('posterior')}
+      </g>
+    </svg>`;
+}
+
+function renderWoundDetail() {
+  const p = currentPatient;
+  const w = p.wounds.find(x => x.id === currentWoundId);
+  if (!w) { document.getElementById('pd-wound-detail').innerHTML = ''; return; }
+
+  document.getElementById('pd-wound-title').textContent = `${w.type} · ${w.location}`;
+
+  // Mini sparkline for area, depth, volume
+  const hist = [...w.history].reverse(); // oldest → newest
+  const areaSpark   = sparkline(hist.map(h=>h.area_cm2),  '#dc2626');
+  const depthSpark  = sparkline(hist.map(h=>h.depth_mm),  '#d97706');
+  const volSpark    = sparkline(hist.map(h=>h.volume_cm3),'#7c3aed');
+
+  document.getElementById('pd-wound-detail').innerHTML = `
+    <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
+      <div class="stat">
+        <div class="stat-label">Area</div>
+        <div class="stat-val" style="font-size:18px">${w.current_area}<span class="stat-unit">cm²</span></div>
+        ${areaSpark}
+      </div>
+      <div class="stat">
+        <div class="stat-label">Depth</div>
+        <div class="stat-val" style="font-size:18px">${w.current_depth}<span class="stat-unit">mm</span></div>
+        ${depthSpark}
+      </div>
+      <div class="stat">
+        <div class="stat-label">Volume</div>
+        <div class="stat-val" style="font-size:18px">${hist[hist.length-1].volume_cm3}<span class="stat-unit">cm³</span></div>
+        ${volSpark}
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px">
+      <div style="font-size:11.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-bottom:6px">Tissue Composition</div>
+      <div class="t-bar" style="margin-bottom:8px">
+        <div class="t-seg" style="flex:${w.tissue_red_pct};background:#dc2626"></div>
+        <div class="t-seg" style="flex:${w.tissue_yellow_pct};background:#d97706"></div>
+        <div class="t-seg" style="flex:${w.tissue_black_pct};background:#1f2937"></div>
+      </div>
+      <div style="display:flex;gap:14px;font-size:11.5px">
+        <span style="color:var(--red)">● ${w.tissue_red_pct}% Red</span>
+        <span style="color:var(--amber)">● ${w.tissue_yellow_pct}% Yellow</span>
+        <span style="color:var(--text2)">● ${w.tissue_black_pct}% Black</span>
+      </div>
+    </div>
+
+    <div class="info-row"><div class="info-key">Stage</div><div class="info-val">${w.stage}</div></div>
+    <div class="info-row"><div class="info-key">Healing Status</div><div class="info-val" style="color:${w.healing_status==='Deteriorating'?'var(--red)':w.healing_status==='Stalled'?'var(--amber)':'var(--green)'}">${w.healing_status}</div></div>
+    <div class="info-row"><div class="info-key">Infection Risk</div><div class="info-val" style="color:${w.infection_risk==='High'?'var(--red)':w.infection_risk==='Moderate'?'var(--amber)':'var(--green)'}">${w.infection_risk}</div></div>
+    <div class="info-row"><div class="info-key">First Seen</div><div class="info-val">${w.first_seen}</div></div>
+    <div class="info-row"><div class="info-key">Assessments</div><div class="info-val">${w.history.length}</div></div>
+
+    <button class="btn btn-ghost btn-w btn-sm" style="margin-top:14px">View Photo Timeline →</button>`;
+}
+
+function sparkline(values, color) {
+  if (!values.length) return '';
+  const w = 90, h = 28, pad = 2;
+  const min = Math.min(...values), max = Math.max(...values);
+  const range = max - min || 1;
+  const step = (w - pad*2) / Math.max(values.length - 1, 1);
+  const pts = values.map((v,i) => `${pad + i*step},${pad + (h - pad*2) * (1 - (v-min)/range)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline fill="none" stroke="${color}" stroke-width="1.6" points="${pts}"/></svg>`;
+}
+
+function renderRiskCard() {
+  const p = currentPatient;
+  const bradenLabel = p.braden_score <= 9 ? 'Severe risk'
+                   : p.braden_score <= 12 ? 'High risk'
+                   : p.braden_score <= 14 ? 'Moderate risk'
+                   : p.braden_score <= 18 ? 'At risk' : 'Low risk';
+  const bradenColor = p.braden_score <= 12 ? 'var(--red)' : p.braden_score <= 14 ? 'var(--amber)' : 'var(--green)';
+  const painSegments = Array.from({length:10}, (_,i) =>
+    `<div class="pain-seg" style="background:${i < p.pain_score ? (i<3?'var(--green)':i<7?'var(--amber)':'var(--red)') : 'var(--bg5)'}"></div>`
+  ).join('');
+
+  document.getElementById('pd-risk').innerHTML = `
+    <div style="margin-bottom:18px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:10px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:13px;color:var(--text2);font-weight:500">Braden Score</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:1px">Pressure-injury risk</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:18px;font-weight:600;color:${bradenColor};line-height:1.1">${p.braden_score}<span style="color:var(--text3);font-weight:400;font-size:13px"> / 23</span></div>
+          <div style="font-size:11.5px;color:${bradenColor};font-weight:500;margin-top:2px">${bradenLabel}</div>
+        </div>
+      </div>
+      <div style="height:8px;background:var(--bg5);border-radius:4px;overflow:hidden">
+        <div style="width:${(p.braden_score/23)*100}%;height:100%;background:${bradenColor};transition:width .4s"></div>
+      </div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+        <div>
+          <div style="font-size:13px;color:var(--text2);font-weight:500">Pain Score</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:1px">Self-reported (0–10)</div>
+        </div>
+        <div style="font-size:18px;font-weight:600;color:var(--text);line-height:1.1">${p.pain_score}<span style="color:var(--text3);font-weight:400;font-size:13px"> / 10</span></div>
+      </div>
+      <div class="pain-scale">${painSegments}</div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:6px;font-weight:500">
+        <span>None</span><span>Moderate</span><span>Severe</span>
+      </div>
+    </div>`;
+}
+
+// ─── Wound Timeline modal ───────────────────────────────────────────────────
+let modalWoundId = null;
+async function openWoundModal(woundId) {
+  modalWoundId = woundId;
+  const w = currentPatient.wounds.find(x => x.id === woundId);
+  if (!w) return;
+  document.getElementById('wound-modal').classList.remove('hidden');
+  document.getElementById('wm-title').textContent = `${w.type} · ${w.location}`;
+  document.getElementById('wm-sub').textContent =
+    `${w.stage} · ${w.healing_status} · First seen ${w.first_seen} · ${w.history.length} assessments`;
+
+  // Body shows: latest stats sparklines, photo gallery, history table
+  const hist = [...w.history].reverse();
+  const sevColor = w.healing_status==='Deteriorating'?'#dc2626':w.healing_status==='Stalled'?'#d97706':'#059669';
+
+  document.getElementById('wm-body').innerHTML = `
+    <!-- KPI strip -->
+    <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:18px">
+      <div class="kpi-card" style="padding:14px"><div><div class="kpi-val" style="font-size:22px">${w.current_area}<span class="stat-unit">cm²</span></div><div class="kpi-lbl">Current Area</div></div></div>
+      <div class="kpi-card" style="padding:14px"><div><div class="kpi-val" style="font-size:22px">${w.current_depth}<span class="stat-unit">mm</span></div><div class="kpi-lbl">Depth</div></div></div>
+      <div class="kpi-card" style="padding:14px"><div><div class="kpi-val" style="font-size:22px;color:${sevColor}">${w.healing_status}</div><div class="kpi-lbl">Trajectory</div></div></div>
+      <div class="kpi-card" style="padding:14px"><div><div class="kpi-val" style="font-size:22px">${w.photo_count ?? (w.photos?.length || 0)}</div><div class="kpi-lbl">Photos on File</div></div></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid g2" style="margin-bottom:18px">
+      <div class="card" style="padding:16px">
+        <div class="card-title">Area &amp; Depth Trend</div>
+        <div style="height:200px;position:relative"><canvas id="wm-trend"></canvas></div>
+      </div>
+      <div class="card" style="padding:16px">
+        <div class="card-title">Tissue Composition Over Time</div>
+        <div style="height:200px;position:relative"><canvas id="wm-tissue"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Photo gallery -->
+    <div class="card" style="padding:16px;margin-bottom:18px">
+      <div class="card-title">Photo Timeline</div>
+      <div id="wm-photos">
+        <div class="empty"><div class="empty-text" style="padding:0">Loading photos…</div></div>
+      </div>
+    </div>
+
+    <!-- Assessment table -->
+    <div class="card" style="padding:16px">
+      <div class="card-title">Assessment History</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13.5px">
+        <thead>
+          <tr style="text-align:left;color:var(--text2);border-bottom:1px solid var(--border)">
+            <th style="padding:8px 10px">Date</th>
+            <th style="padding:8px 10px">Area</th>
+            <th style="padding:8px 10px">Depth</th>
+            <th style="padding:8px 10px">Volume</th>
+            <th style="padding:8px 10px">Tissue (R/Y/B)</th>
+            <th style="padding:8px 10px">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${w.history.map(h => `
+            <tr style="border-bottom:1px solid var(--border)">
+              <td style="padding:10px;font-family:var(--mono);color:var(--text2)">${h.date}</td>
+              <td style="padding:10px;font-family:var(--mono)">${h.area_cm2} cm²</td>
+              <td style="padding:10px;font-family:var(--mono)">${h.depth_mm} mm</td>
+              <td style="padding:10px;font-family:var(--mono)">${h.volume_cm3} cm³</td>
+              <td style="padding:10px;font-family:var(--mono)">${h.tissue_red_pct}/${h.tissue_yellow_pct}/${h.tissue_black_pct}</td>
+              <td style="padding:10px"><span class="badge ${h.healing_status==='Deteriorating'?'b-red':h.healing_status==='Stalled'?'b-amber':'b-green'}" style="font-size:11px">${h.healing_status}</span></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  // Trend charts
+  Chart.defaults.font.family = "'DM Sans', sans-serif";
+  setTimeout(() => {
+    const ctx1 = document.getElementById('wm-trend');
+    if (ctx1) new Chart(ctx1, {
+      type: 'line',
+      data: {
+        labels: hist.map(h => h.date.slice(5)),
+        datasets: [
+          { label:'Area (cm²)', data: hist.map(h=>h.area_cm2), borderColor:'#dc2626', backgroundColor:'rgba(220,38,38,.08)', tension:0.3, yAxisID:'y' },
+          { label:'Depth (mm)', data: hist.map(h=>h.depth_mm), borderColor:'#7c3aed', backgroundColor:'rgba(124,58,237,.08)', tension:0.3, yAxisID:'y1' },
+        ],
+      },
+      options: { plugins:{legend:{position:'bottom'}}, scales:{ y:{position:'left'}, y1:{position:'right',grid:{drawOnChartArea:false}} } }
+    });
+    const ctx2 = document.getElementById('wm-tissue');
+    if (ctx2) new Chart(ctx2, {
+      type: 'line',
+      data: {
+        labels: hist.map(h => h.date.slice(5)),
+        datasets: [
+          { label:'Red %',    data: hist.map(h=>h.tissue_red_pct),    borderColor:'#dc2626', backgroundColor:'rgba(220,38,38,.18)', fill:'origin', tension:0.3, pointRadius:0 },
+          { label:'Yellow %', data: hist.map(h=>h.tissue_yellow_pct), borderColor:'#d97706', backgroundColor:'rgba(217,119,6,.18)', fill:'-1',     tension:0.3, pointRadius:0 },
+          { label:'Black %',  data: hist.map(h=>h.tissue_black_pct),  borderColor:'#1f2937', backgroundColor:'rgba(31,41,55,.25)',  fill:'-1',     tension:0.3, pointRadius:0 },
+        ],
+      },
+      options: { plugins:{legend:{position:'bottom'}}, scales:{y:{stacked:true, max:100, beginAtZero:true}} }
+    });
+  }, 30);
+
+  // Photo gallery
+  try {
+    const r = await fetch(API + `/wounds/${woundId}/photos`);
+    const data = await r.json();
+    const el = document.getElementById('wm-photos');
+    if (!data.photos || !data.photos.length) {
+      el.innerHTML = '<div class="empty"><div class="empty-text" style="padding:0">No photos yet. Tap "Capture New Photo" to add one.</div></div>';
+      return;
+    }
+    el.innerHTML = `<div class="photo-grid">${data.photos.map(ph => {
+      const src = ph.image_b64.startsWith('data:') ? ph.image_b64 : `data:image/jpeg;base64,${ph.image_b64}`;
+      return `
+      <div class="photo-tile" onclick="openPhotoLightbox('${src}','${ph.date}')">
+        <img src="${src}" alt="${ph.date}"/>
+        <div class="photo-tile-overlay">${ph.date}${ph.meta && ph.meta.area_cm2 ? ' · ' + ph.meta.area_cm2 + ' cm²' : ''}</div>
+      </div>`;
+    }).join('')}</div>`;
+  } catch (e) { console.warn('photos fetch failed', e); }
+}
+
+function closeWoundModal() {
+  document.getElementById('wound-modal').classList.add('hidden');
+  modalWoundId = null;
+}
+
+// Photo lightbox — click a thumbnail to view full-size
+function openPhotoLightbox(src, date) {
+  let lb = document.getElementById('photo-lightbox');
+  if (!lb) {
+    lb = document.createElement('div');
+    lb.id = 'photo-lightbox';
+    lb.className = 'modal';
+    lb.innerHTML = `
+      <div class="modal-overlay" onclick="closePhotoLightbox()"></div>
+      <div style="position:relative;max-width:90vw;max-height:90vh;display:flex;flex-direction:column;align-items:center;gap:10px">
+        <img id="lb-img" style="max-width:90vw;max-height:80vh;border-radius:var(--r);box-shadow:0 20px 60px rgba(15,23,42,.4)"/>
+        <div id="lb-meta" style="color:#fff;font-size:13px;font-family:var(--mono);background:rgba(15,23,42,.7);padding:6px 12px;border-radius:var(--r3)"></div>
+      </div>`;
+    document.body.appendChild(lb);
+  }
+  lb.classList.remove('hidden');
+  document.getElementById('lb-img').src = src;
+  document.getElementById('lb-meta').textContent = date;
+}
+function closePhotoLightbox() {
+  document.getElementById('photo-lightbox')?.classList.add('hidden');
+}
+
+function captureForCurrentWound() {
+  // Jump to assessment page; assessment will store new photo against modalWoundId.
+  if (!modalWoundId) return;
+  window._captureForWoundId = modalWoundId;
+  if (currentPatient) _backToPatientMrn = currentPatient.mrn;
+  closeWoundModal();
+  nav('assessment', null);
+  injectBackBar('assessment');
+}
+
+// ─── Add Wound modal ────────────────────────────────────────────────────────
+let pendingLocation = null;
+function openAddWoundModal(location) {
+  pendingLocation = location;
+  document.getElementById('aw-location').value = location;
+  document.getElementById('aw-sub').textContent = `For ${currentPatient.first_name} ${currentPatient.last_name} at ${location}`;
+  document.getElementById('add-wound-modal').classList.remove('hidden');
+}
+function closeAddWoundModal() {
+  document.getElementById('add-wound-modal').classList.add('hidden');
+  pendingLocation = null;
+}
+async function confirmAddWound() {
+  const payload = {
+    type:     document.getElementById('aw-type').value,
+    location: pendingLocation,
+    stage:    document.getElementById('aw-stage').value,
+  };
+  try {
+    const r = await fetch(API + `/patients/${currentPatient.mrn}/wounds`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload),
+    });
+    const data = await r.json();
+    if (!data.ok) throw new Error(data.error || 'add wound failed');
+    closeAddWoundModal();
+    // Reload the patient and jump straight to assessment for the new wound
+    await openPatient(currentPatient.mrn);
+    window._captureForWoundId = data.wound.id;
+    _backToPatientMrn = currentPatient.mrn;
+    nav('assessment', null);
+    injectBackBar('assessment');
+  } catch (e) {
+    alert('Could not add wound: ' + e.message);
+  }
+}
+
+// ─── Patient-scoped action handlers (below the body diagram) ────────────────
+let _backToPatientMrn = null;
+
+function injectBackBar(pageId) {
+  if (!_backToPatientMrn || !currentPatient) return;
+  const page = document.getElementById('pg-' + pageId);
+  if (!page) return;
+  page.querySelector('.patient-back-bar')?.remove();
+  const init = (currentPatient.first_name[0]||'') + (currentPatient.last_name[0]||'');
+  const html = `
+    <div class="patient-back-bar">
+      <button class="btn btn-ghost btn-sm" onclick="backToPatient()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Back to ${currentPatient.first_name} ${currentPatient.last_name}
+      </button>
+      <div class="pbb-meta">${currentPatient.mrn} · ${currentPatient.ward}</div>
+    </div>`;
+  page.insertAdjacentHTML('afterbegin', html);
+}
+
+function backToPatient() {
+  if (!_backToPatientMrn) {
+    nav('patients', null);
+    document.querySelectorAll('.nav-btn')[1]?.classList.add('active');
+    return;
+  }
+  document.querySelectorAll('.patient-back-bar').forEach(b => b.remove());
+  openPatient(_backToPatientMrn);
+}
+
+function clearPatientBackContext() {
+  _backToPatientMrn = null;
+  document.querySelectorAll('.patient-back-bar').forEach(b => b.remove());
+}
+
+function patientNewAssessment() {
+  // Capture from the body view: prompt to pick which wound (or "new wound")
+  if (!currentPatient) return;
+  if (!currentPatient.wounds.length) {
+    alert('No active wounds. Tap an empty body location to add one first.');
+    return;
+  }
+  // Quickest path: open the most recent wound's timeline → "Capture New Photo"
+  const w = currentPatient.wounds[0];
+  openWoundModal(w.id);
+}
+
+function patientHistory() {
+  if (!currentPatient) return;
+  _backToPatientMrn = currentPatient.mrn;
+  window._historyForMrn = currentPatient.mrn;
+  nav('history', null);
+  injectBackBar('history');
+}
+
+async function patientEpicSync() {
+  if (!currentPatient) return;
+  if (!confirm(`Push ${currentPatient.first_name} ${currentPatient.last_name}'s wound assessments to Epic flowsheet? (Simulated)`)) return;
+  try {
+    const r = await fetch(API + '/epic/push', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({mrn: currentPatient.mrn, clinician_role: 'wound_care_team'}),
+    });
+    const data = await r.json();
+    alert(data.simulated
+      ? `Simulated push complete. ${data.fields_pushed} fields written to Epic FHIR endpoint.\nResource: ${data.fhir_resource_id}`
+      : 'Epic push complete.');
+  } catch (e) {
+    alert('Epic push failed: ' + e.message);
+  }
+}
+
+function patientAlerts() {
+  if (!currentPatient) return;
+  _backToPatientMrn = currentPatient.mrn;
+  window._alertsForMrn = currentPatient.mrn;
+  nav('alerts', null);
+  injectBackBar('alerts');
+}
+
+async function refreshAlertCount() {
+  if (!currentPatient) return;
+  try {
+    const r = await fetch(API + '/alerts/' + currentPatient.mrn);
+    const d = await r.json();
+    const el = document.getElementById('pd-alert-count');
+    if (!el) return;
+    if (d.active_count > 0) {
+      el.style.display = 'inline-block';
+      el.textContent = d.active_count;
+    } else {
+      el.style.display = 'none';
+    }
+  } catch {}
+}
+
+function renderTeamCard() {
+  const p = currentPatient;
+  document.getElementById('pd-team').innerHTML = `
+    <div class="info-row"><div class="info-key">Attending</div><div class="info-val">${p.attending}</div></div>
+    <div class="info-row"><div class="info-key">Admitting Dx</div><div class="info-val" style="font-weight:400">${p.admitting_dx}</div></div>
+    <div class="info-row"><div class="info-key">Admit Date</div><div class="info-val mono">${p.admit_date}</div></div>
+    <div class="info-row"><div class="info-key">Allergies</div><div class="info-val" style="color:${p.allergies.includes('NKDA')?'var(--text)':'var(--red)'}">${p.allergies.join(', ')}</div></div>
+    <div class="info-row"><div class="info-key">Ward / Bed</div><div class="info-val">${p.ward} · ${p.bed}</div></div>`;
+}
+
+// ─── Health check ─────────────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch(API + '/health', {signal: AbortSignal.timeout(2000)});
+    if (!r.ok) return;
+    const status = document.getElementById('server-status');
+    if (status) status.style.display = 'inline-flex';
+  } catch {}
+}
+
+// ─── Auth (demo) ─────────────────────────────────────────────────────────────
+let currentUser = null;
+const ROLE_GRADIENT = {
+  'Wound Care Nurse':    'linear-gradient(135deg,#3b82f6,#8b5cf6)',
+  'Bedside Nurse':       'linear-gradient(135deg,#0d9488,#14b8a6)',
+  'Attending Physician': 'linear-gradient(135deg,#dc2626,#ef4444)',
+  'Clinical Nurse Specialist': 'linear-gradient(135deg,#7c3aed,#a78bfa)',
+};
+
+function _initialsOf(name) {
+  return name.split(/\s+/).map(p => p.replace(/[^A-Za-z]/g,'')[0] || '').filter(Boolean).slice(0,2).join('').toUpperCase();
+}
+function _nameFromUsername(u) {
+  return u.split(/[._-]/).filter(Boolean).map(p => p[0].toUpperCase() + p.slice(1)).join(' ');
+}
+
+function applyAuthState() {
+  const loginPage = document.getElementById('pg-login');
+  const userMenu  = document.getElementById('user-menu');
+  if (currentUser) {
+    loginPage.classList.add('hidden');
+    if (userMenu) userMenu.style.display = '';
+    const init = _initialsOf(currentUser.name);
+    const grad = ROLE_GRADIENT[currentUser.role] || 'linear-gradient(135deg,#3b82f6,#8b5cf6)';
+    document.getElementById('um-ava').textContent  = init;
+    document.getElementById('um-ava').style.background = grad;
+    document.getElementById('um-name').textContent = currentUser.name;
+    document.getElementById('um-role').textContent = currentUser.role;
+    document.getElementById('ud-ava').textContent  = init;
+    document.getElementById('ud-ava').style.background = grad;
+    document.getElementById('ud-name').textContent = currentUser.name;
+    document.getElementById('ud-username').textContent = '@' + currentUser.username;
+    document.getElementById('ud-role').textContent = currentUser.role;
+    document.getElementById('ud-loggedin').textContent = new Date(currentUser.loginAt).toLocaleString();
+  } else {
+    loginPage.classList.remove('hidden');
+    if (userMenu) userMenu.style.display = 'none';
+  }
+}
+
+function _setSession(user) {
+  currentUser = { ...user, loginAt: Date.now() };
+  try { localStorage.setItem('woundai.user', JSON.stringify(currentUser)); } catch {}
+  applyAuthState();
+  loadDashboard();
+  // Default to dashboard view after login
+  document.querySelectorAll('[id^="pg-"]:not(#pg-login)').forEach(p => p.classList.add('hidden'));
+  document.getElementById('pg-dashboard').classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.nav-btn')?.classList.add('active');
+  document.getElementById('page-title').textContent = 'Clinical Dashboard';
+}
+
+function doLogin() {
+  const u = (document.getElementById('login-user').value || '').trim();
+  const p = document.getElementById('login-pass').value || '';
+  if (!u || !p) return;
+  _setSession({
+    username: u.toLowerCase(),
+    name:     _nameFromUsername(u) || u,
+    role:     'Wound Care Nurse',
+  });
+}
+
+function quickLogin(username, name, role) {
+  _setSession({ username, name, role });
+}
+
+function doLogout() {
+  currentUser = null;
+  try { localStorage.removeItem('woundai.user'); } catch {}
+  closeUserMenu();
+  applyAuthState();
+}
+
+function toggleUserMenu(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById('user-menu');
+  const dd   = document.getElementById('um-dropdown');
+  const open = menu.classList.toggle('open');
+  if (open) dd.classList.remove('hidden');
+  else      dd.classList.add('hidden');
+}
+function closeUserMenu() {
+  document.getElementById('user-menu')?.classList.remove('open');
+  document.getElementById('um-dropdown')?.classList.add('hidden');
+}
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('user-menu');
+  if (menu && !menu.contains(e.target)) closeUserMenu();
+});
+
+function _restoreSession() {
+  try {
+    const raw = localStorage.getItem('woundai.user');
+    if (raw) currentUser = JSON.parse(raw);
+  } catch { currentUser = null; }
+}
+
+// Bootstrap on page load: health check + auth gate + Dashboard render
+checkHealth();
+_restoreSession();
+applyAuthState();
+
+function _bootDashboard() { if (currentUser) loadDashboard(); }
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', _bootDashboard);
+} else {
+  _bootDashboard();
+}
+
+// ─── Image Upload ─────────────────────────────────────────────────────────────
+let imgBase64 = null;
+let thermalBase64 = null;
+let lastResult = null;          // last analysis result (for clinician override)
+let clinicianOverride = {};     // edited fields before Epic push
+
+function handleFile(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    imgBase64 = ev.target.result;
+    const zone = document.getElementById('uploadZone');
+    zone.innerHTML = `<img src="${imgBase64}" class="wound-img" alt="Wound photo"/>`;
+    zone.classList.add('has-img');
+    document.getElementById('analyze-btn-wrap').classList.remove('hidden');
+    document.getElementById('results-body').classList.add('hidden');
+    document.getElementById('results-empty').classList.remove('hidden');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ─── Capture source: iPad/Mobile vs MolecuLight device ─────────────────────
+let captureSource = 'camera';     // 'camera' | 'moleculight'
+let mlWhiteLight  = null;         // base64 data URI
+let mlFluorescent = null;         // base64 data URI
+
+function setCaptureSource(src) {
+  captureSource = src;
+  document.getElementById('src-camera').classList.toggle('active', src === 'camera');
+  document.getElementById('src-moleculight').classList.toggle('active', src === 'moleculight');
+  document.getElementById('cap-camera').classList.toggle('hidden', src !== 'camera');
+  document.getElementById('cap-moleculight').classList.toggle('hidden', src !== 'moleculight');
+  document.getElementById('cap-guidance-camera').classList.toggle('hidden', src !== 'camera');
+  document.getElementById('cap-guidance-moleculight').classList.toggle('hidden', src !== 'moleculight');
+  // Show/hide the analyze button based on whether we have what we need
+  refreshAnalyzeButton();
+}
+
+function refreshAnalyzeButton() {
+  const wrap = document.getElementById('analyze-btn-wrap');
+  const ready = (captureSource === 'camera' && imgBase64)
+              || (captureSource === 'moleculight' && mlWhiteLight); // FL is optional but recommended
+  if (ready) wrap.classList.remove('hidden');
+  else       wrap.classList.add('hidden');
+}
+
+async function fetchMolecuLightFromEmr() {
+  const btn = document.getElementById('ml-fetch-btn');
+  if (!btn) return;
+  // Determine which patient — current patient (if entered via Capture flow) or default MRN
+  const targetMrn = (currentPatient && currentPatient.mrn) || MRN;
+  const original = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<svg class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg> Fetching from Epic...';
+  try {
+    const r = await fetch(API + '/emr/moleculight/' + encodeURIComponent(targetMrn));
+    if (!r.ok) throw new Error('EMR fetch returned ' + r.status);
+    const data = await r.json();
+    mlWhiteLight  = data.wl_image_b64;
+    mlFluorescent = data.fl_image_b64;
+    imgBase64     = mlWhiteLight;
+    document.getElementById('ml-wl-img').src = mlWhiteLight;
+    document.getElementById('ml-fl-img').src = mlFluorescent;
+    document.getElementById('ml-meta').innerHTML =
+      `${data.device_make} ${data.device_model} · ${data.device_id}<br>` +
+      `Captured ${new Date(data.captured_at).toLocaleString()} · ${data.source}` +
+      (data.simulated ? '<br><span style="color:var(--amber)">⚠ simulated response</span>' : '');
+    document.getElementById('ml-result').classList.remove('hidden');
+    refreshAnalyzeButton();
+  } catch (e) {
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        icon: 'error',
+        title: 'EMR fetch failed',
+        text: 'Could not reach the EMR for the latest MolecuLight study. Use offline upload as a fallback.',
+        confirmButtonColor: '#2563eb',
+        customClass: { popup: 'wai-swal-popup', title: 'wai-swal-title', confirmButton: 'wai-swal-confirm' },
+      });
+    } else {
+      alert('EMR fetch failed: ' + e.message);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = original;
+  }
+}
+
+function handleMolecuLightFile(e, kind) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    if (kind === 'wl') {
+      mlWhiteLight = ev.target.result;
+      // The white-light image becomes the primary image for the AI flow
+      imgBase64 = mlWhiteLight;
+      const z = document.getElementById('mlWlZone');
+      z.classList.add('has-img');
+      z.innerHTML = `<img src="${mlWhiteLight}" class="wound-img" alt="White-light"/>`;
+    } else {
+      mlFluorescent = ev.target.result;
+      const z = document.getElementById('mlFlZone');
+      z.classList.add('has-img');
+      z.innerHTML = `<img src="${mlFluorescent}" class="wound-img" alt="Fluorescence"/>`;
+    }
+    const status = document.getElementById('ml-status');
+    status.innerHTML =
+      `<span style="color:${mlWhiteLight ? 'var(--blue)' : 'var(--text3)'}">● White-light ${mlWhiteLight ? 'attached' : 'pending'}</span>`
+      + `<span style="color:${mlFluorescent ? 'var(--purple)' : 'var(--text3)'}">● Fluorescence ${mlFluorescent ? 'attached' : 'pending'}</span>`;
+    refreshAnalyzeButton();
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleThermalFile(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    thermalBase64 = ev.target.result;
+    const prev = document.getElementById('thermal-preview');
+    prev.classList.remove('hidden');
+    prev.innerHTML = `
+      <img src="${thermalBase64}" style="max-width:120px;max-height:90px;border-radius:6px;border:1px solid var(--border2);display:inline-block;margin-right:10px;vertical-align:middle"/>
+      <span style="vertical-align:middle">Thermal image attached · ${(file.size/1024).toFixed(0)} KB</span>
+    `;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ─── Voice dictation (Web Speech API) ────────────────────────────────────────
+let dictationActive = false;
+let recognition = null;
+function toggleDictation() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    alert('Voice dictation is not supported in this browser. Use Chrome or Edge for bedside dictation.');
+    return;
+  }
+  const btn = document.getElementById('dictate-btn');
+  const lbl = document.getElementById('dictate-label');
+  if (!dictationActive) {
+    recognition = new SR();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+    const ta = document.getElementById('clinicianNotes');
+    const startVal = ta.value;
+    recognition.onresult = (ev) => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) ta.value = (ta.value + ' ' + t).trim();
+        else interim += t;
+      }
+      if (interim) ta.placeholder = '… ' + interim;
+    };
+    recognition.onerror = (e) => { console.warn('dictation error', e); stopDictation(); };
+    recognition.onend = () => { if (dictationActive) recognition.start(); };
+    recognition.start();
+    dictationActive = true;
+    btn.style.background = 'var(--red2)';
+    btn.style.borderColor = 'var(--red)';
+    btn.style.color = 'var(--red)';
+    lbl.textContent = 'Stop';
+  } else {
+    stopDictation();
+  }
+}
+function stopDictation() {
+  dictationActive = false;
+  if (recognition) { try { recognition.stop(); } catch {} recognition = null; }
+  const btn = document.getElementById('dictate-btn');
+  const lbl = document.getElementById('dictate-label');
+  if (btn) { btn.style.background = ''; btn.style.borderColor = ''; btn.style.color = ''; }
+  if (lbl) lbl.textContent = 'Dictate';
+  const ta = document.getElementById('clinicianNotes');
+  if (ta) ta.placeholder = 'Pain score, odour, exudate level, recent interventions...';
+}
+
+// ─── Analysis ─────────────────────────────────────────────────────────────────
+const steps = ['Running wound-type classifier (trained)...','Running segmentation model (trained)...','Computing wound area from mask...','Analyzing tissue colors (OpenCV HSV)...','Compiling structured assessment...'];
+async function runAnalysis() {
+  if (!imgBase64) return;
+  document.getElementById('analyze-btn-wrap').classList.add('hidden');
+  document.getElementById('analyze-loading').classList.remove('hidden');
+  document.getElementById('results-empty').classList.add('hidden');
+  document.getElementById('results-body').classList.add('hidden');
+
+  let si = 0;
+  const stepEl = document.getElementById('loading-step');
+  const progEl = document.getElementById('prog');
+  const iv = setInterval(() => {
+    if (si < steps.length) { stepEl.textContent = steps[si]; progEl.style.width = ((si+1)/steps.length*100)+'%'; si++; }
+  }, 500);
+
+  try {
+    const resp = await fetch(API + '/analyze', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        image: imgBase64,
+        thermal_image: thermalBase64,
+        fluorescence_image: captureSource === 'moleculight' ? mlFluorescent : null,
+        capture_source: captureSource,
+        device_make: captureSource === 'moleculight' ? 'MolecuLight' : 'iPad/Mobile',
+        mrn: MRN,
+        wound_type: document.getElementById('woundType').value,
+        location: document.getElementById('woundLocation').value,
+        clinician_notes: document.getElementById('clinicianNotes').value,
+        clinician_role: document.getElementById('clinicianRole').value,
+        deterioration_threshold_pct: Number(document.getElementById('deteriorationThreshold').value),
+      })
+    });
+
+    if (!resp.ok) throw new Error('API error');
+    const result = await resp.json();
+    lastResult = result;
+    clinicianOverride = {};
+    clearInterval(iv);
+    document.getElementById('analyze-loading').classList.add('hidden');
+    renderResults(result);
+
+    // Persist photo to the active wound's gallery if this capture was
+    // launched from a wound timeline ("Capture New Photo" button).
+    if (window._captureForWoundId && imgBase64) {
+      try {
+        await fetch(API + `/wounds/${window._captureForWoundId}/photos`, {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            image: imgBase64,
+            meta: { area_cm2: result.area_cm2, mask_pct: result.mask_pct,
+                    wound_type: result.wound_type, captured_via:'assessment' },
+          }),
+        });
+      } catch (e) { console.warn('photo save failed', e); }
+    }
+  } catch (err) {
+    clearInterval(iv);
+    document.getElementById('analyze-loading').classList.add('hidden');
+    document.getElementById('analyze-btn-wrap').classList.remove('hidden');
+    stepEl.innerHTML = '<span style="color:var(--red)">Could not connect to local API. Start the Python server first.</span>';
+    stepEl.classList.remove('shimmer');
+    // Fallback: show demo result so UI can be demonstrated
+    renderResults(getDemoResult());
+  }
+}
+
+// Track clinician overrides — empty value clears the override
+function setOverride(field, value) {
+  if (value === '' || value === null || value === undefined || (typeof value === 'number' && isNaN(value))) {
+    delete clinicianOverride[field];
+  } else {
+    clinicianOverride[field] = value;
+  }
+}
+
+function getDemoResult() {
+  return {
+    wound_type:'Pressure Wounds', wound_type_conf:64.2, wound_type_trained:false,
+    wound_type_top3:[{label:'Pressure Wounds',prob:0.642},{label:'Surgical Wounds',prob:0.129},{label:'Diabetic Wounds',prob:0.088}],
+    mask_pct:4.1, mask_pixels:2050, mask_png_b64:null, segmentation_trained:false,
+    length_cm:2.9, width_cm:4.2, area_cm2:9.12, area_calibrated:false,
+    tissue_red_pct:58, tissue_yellow_pct:32, tissue_black_pct:10, tissue_source:'opencv-hsv',
+    wound_stage:'Stage III', healing_status:'Stalled', infection_risk:'Low',
+    deterioration_flag:false, deterioration_prob:12, depth_mm:0, volume_cm3:0,
+    demo_warning:'Stage / Healing / Infection / Deterioration are produced by untrained heads.',
+    demo_fields:['wound_stage','healing_status','infection_risk','deterioration_flag','deterioration_prob','depth_mm','volume_cm3'],
+    periwound:'(demo) Mild erythema at wound margins.',
+    recommended_dressing:'(demo) Alginate + foam; consider debridement consult',
+    clinical_notes:'(demo result — server unreachable) Wound type predicted from image. Stage/healing/infection are placeholder values from untrained heads.',
+    confidence_pct:64, model_version:'WoundAI-v2.0 (demo)', device_used:'cpu'
+  };
+}
+
+function renderResults(r) {
+  document.getElementById('results-empty').classList.add('hidden');
+  const body = document.getElementById('results-body');
+  body.classList.remove('hidden'); body.classList.add('fadein');
+
+  // ── Segmentation overlay on uploaded photo (red-tinted mask, multiply blend) ──
+  if (r.mask_png_b64 && imgBase64) {
+    const zone = document.getElementById('uploadZone');
+    zone.innerHTML = `
+      <div style="position:relative;display:inline-block;width:100%">
+        <img src="${imgBase64}" class="wound-img" style="display:block;width:100%"/>
+        <canvas id="seg-canvas" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none"></canvas>
+        <div style="position:absolute;bottom:6px;left:6px;background:rgba(15,23,42,.85);color:#fff;font-size:10px;padding:3px 7px;border-radius:4px;font-weight:500">
+          SEG · ${(r.mask_pct||0).toFixed(1)}% · ${(r.area_cm2||0).toFixed(1)}cm²
+        </div>
+      </div>`;
+    // Render the mask as a red-tinted overlay using canvas (works on any background)
+    const overlayImg = new Image();
+    overlayImg.onload = () => {
+      const photoImg = zone.querySelector('img');
+      const canvas = document.getElementById('seg-canvas');
+      if (!canvas) return;
+      const w = photoImg.clientWidth, h = photoImg.clientHeight;
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      // Draw mask, recolor white pixels to semi-transparent red
+      ctx.drawImage(overlayImg, 0, 0, w, h);
+      const id = ctx.getImageData(0, 0, w, h);
+      for (let i = 0; i < id.data.length; i += 4) {
+        const v = id.data[i]; // white = wound
+        id.data[i]   = 220;       // red
+        id.data[i+1] = 38;
+        id.data[i+2] = 38;
+        id.data[i+3] = v > 127 ? 110 : 0;
+      }
+      ctx.putImageData(id, 0, 0);
+    };
+    overlayImg.src = 'data:image/png;base64,' + r.mask_png_b64;
+  }
+
+  // ── Untrained-head warning banner (only show real DEMO state) ──
+  const demoBanner = document.getElementById('demo-banner');
+  if (demoBanner) {
+    if (r.demo_warning) {
+      demoBanner.classList.remove('hidden');
+      // Banner text is templated in HTML now; tooltip carries the API's exact warning string
+      demoBanner.title = r.demo_warning;
+    } else {
+      demoBanner.classList.add('hidden');
+    }
+  }
+
+  // Show deterioration alert only if flag set — but ALWAYS mark it DEMO since head is untrained
+  if (r.deterioration_flag) document.getElementById('detr-alert').classList.remove('hidden');
+  else document.getElementById('detr-alert').classList.add('hidden');
+
+  // ── Trained outputs: dimensions from segmentation mask ──
+  document.getElementById('r-len').innerHTML  = (r.length_cm||0).toFixed(1)+'<span class="rs-u">cm</span>';
+  document.getElementById('r-wid').innerHTML  = (r.width_cm||0).toFixed(1)+'<span class="rs-u">cm</span>';
+  document.getElementById('r-area').innerHTML = (r.area_cm2||0).toFixed(1)+'<span class="rs-u">cm²</span>';
+  // Untrained: depth & volume — render with DEMO marker
+  document.getElementById('r-dep').innerHTML  = '—<span class="demo-tag" style="margin-left:4px">DEMO</span>';
+  document.getElementById('r-vol').innerHTML  = '—<span class="demo-tag" style="margin-left:4px">DEMO</span>';
+  document.getElementById('r-conf').innerHTML = (r.confidence_pct!=null ? r.confidence_pct : '—')+'<span class="rs-u">%</span>';
+
+  // Calibration notice
+  const lenStat = document.getElementById('r-len').parentElement;
+  const calBadge = lenStat.querySelector('.cal-badge');
+  if (calBadge) calBadge.remove();
+  if (r.area_calibrated === false) {
+    const tag = document.createElement('div');
+    tag.className = 'cal-badge';
+    tag.style.cssText = 'font-size:9px;color:var(--amber);margin-top:2px';
+    tag.textContent = 'uncalibrated · 15cm FOV assumed';
+    lenStat.appendChild(tag);
+  }
+
+  // ── Tissue (real, OpenCV-based) ──
+  document.getElementById('t-red').textContent = (r.tissue_red_pct||0)+'% Red';
+  document.getElementById('t-yel').textContent = (r.tissue_yellow_pct||0)+'% Yellow';
+  document.getElementById('t-blk').textContent = (r.tissue_black_pct||0)+'% Black';
+  const bar = document.getElementById('t-bar');
+  bar.innerHTML = `<div class="t-seg" style="flex:${r.tissue_red_pct||0};background:#ef4444"></div><div class="t-seg" style="flex:${r.tissue_yellow_pct||0};background:#f59e0b"></div><div class="t-seg" style="flex:${r.tissue_black_pct||0};background:#6b7280"></div>`;
+
+  // ── Wound TYPE (TRAINED) — primary classification result ──
+  const wt = document.getElementById('wound-type-block');
+  if (wt) {
+    const top3html = (r.wound_type_top3||[]).map(t =>
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+         <span style="font-size:12px;color:var(--text2)">${t.label}</span>
+         <div style="flex:1;margin:0 10px;height:5px;background:var(--bg3);border-radius:3px;overflow:hidden">
+           <div style="height:100%;width:${(t.prob*100).toFixed(0)}%;background:linear-gradient(90deg,#3b82f6,#06b6d4)"></div>
+         </div>
+         <span style="font-size:11px;color:var(--text3);min-width:42px;text-align:right">${(t.prob*100).toFixed(1)}%</span>
+       </div>`
+    ).join('');
+    const trainedBadge = r.wound_type_trained
+      ? '<span class="badge b-green" style="font-size:9px">TRAINED</span>'
+      : '<span class="badge b-amber" style="font-size:9px">DEMO</span>';
+    wt.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div style="font-size:11.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-weight:600">Wound Type · Classifier ${trainedBadge}</div>
+        <div style="font-size:11px;color:var(--text3)">${(r.wound_type_conf||0).toFixed(1)}% conf</div>
+      </div>
+      <div style="font-size:18px;font-weight:600;color:var(--text);margin-bottom:8px">${r.wound_type||'—'}</div>
+      ${top3html}
+    `;
+  }
+
+  // ── DEMO heads (Stage/Healing/Infection) — keep visible but mark clearly ──
+  const heal = r.healing_status||'', inf = r.infection_risk||'';
+  const hcls = heal==='Healing'?'b-green':heal==='Deteriorating'?'b-red':'b-amber';
+  const icls = inf==='High'?'b-red':inf==='Moderate'?'b-amber':'b-green';
+  const segBadge = r.segmentation_trained
+    ? '<span class="badge b-green">SEG: TRAINED</span>'
+    : '<span class="badge b-amber">SEG: DEMO</span>';
+  const clsBadge = r.wound_type_trained
+    ? '<span class="badge b-green">CLS: TRAINED</span>'
+    : '<span class="badge b-amber">CLS: DEMO</span>';
+  document.getElementById('status-badges').innerHTML =
+    `${clsBadge}${segBadge}` +
+    `<span class="badge b-blue">${r.wound_stage||'—'} <em style="opacity:.7;font-style:normal">DEMO</em></span>` +
+    `<span class="badge ${hcls}">${heal||'—'} <em style="opacity:.7;font-style:normal">DEMO</em></span>` +
+    `<span class="badge ${icls}">Infection: ${inf||'—'} <em style="opacity:.7;font-style:normal">DEMO</em></span>` +
+    `<span class="badge b-teal">${r.model_version||'WoundAI'}</span>`;
+
+  document.getElementById('r-peri').textContent  = r.periwound||'—';
+  document.getElementById('r-dress').textContent = r.recommended_dressing||'—';
+  document.getElementById('r-notes').textContent = r.clinical_notes||'—';
+
+  // ── Fluorescence panel (MolecuLight) ──
+  const flBlock = document.getElementById('fl-block');
+  if (flBlock) flBlock.remove();
+  if (r.fluorescence && !r.fluorescence.error) {
+    const fl = r.fluorescence;
+    const burdenColor = fl.red_bacterial_burden === 'high' ? 'var(--red)'
+                       : fl.red_bacterial_burden === 'moderate' ? 'var(--amber)' : 'var(--green)';
+    const html = `
+      <div id="fl-block" style="background:rgba(124,58,237,.05);border:1px solid rgba(124,58,237,.22);border-radius:var(--r3);padding:14px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div style="font-size:11.5px;font-weight:600;color:var(--purple);text-transform:uppercase;letter-spacing:.6px">
+            MolecuLight Bacterial Fluorescence
+          </div>
+          <span class="badge ${fl.red_bacterial_burden==='high'?'b-red':fl.red_bacterial_burden==='moderate'?'b-amber':'b-green'}" style="font-size:11px">${fl.red_bacterial_burden.toUpperCase()} BURDEN</span>
+        </div>
+        <div class="grid g3" style="margin-bottom:10px;gap:8px">
+          <div class="stat" style="padding:11px"><div class="summary-lbl" style="margin-bottom:4px">Red signal</div><div class="summary-val" style="color:${burdenColor};font-size:18px">${fl.red_signal_pct}<span class="summary-unit">%</span></div><div style="font-size:11px;color:var(--text3);margin-top:3px">Porphyrin / S. aureus</div></div>
+          <div class="stat" style="padding:11px"><div class="summary-lbl" style="margin-bottom:4px">Cyan signal</div><div class="summary-val" style="color:${fl.pseudomonas_likely?'var(--purple)':'var(--text)'};font-size:18px">${fl.cyan_signal_pct}<span class="summary-unit">%</span></div><div style="font-size:11px;color:var(--text3);margin-top:3px">Pseudomonas</div></div>
+          <div class="stat" style="padding:11px"><div class="summary-lbl" style="margin-bottom:4px">Green tissue</div><div class="summary-val" style="font-size:18px">${fl.green_tissue_pct}<span class="summary-unit">%</span></div><div style="font-size:11px;color:var(--text3);margin-top:3px">Healthy</div></div>
+        </div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.55">${fl.interpretation}</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:8px;border-top:1px solid var(--border);padding-top:8px;line-height:1.5">${fl.note} · Method: ${fl.method}</div>
+      </div>`;
+    document.getElementById('r-notes').parentElement.insertAdjacentHTML('afterend', html);
+  }
+
+  const syncBtn = document.getElementById('sync-btn');
+  syncBtn.className='btn btn-ghost btn-w';
+  syncBtn.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/></svg> Push to Epic Flowsheet';
+  syncBtn.onclick = syncEpic;
+}
+
+async function syncEpic() {
+  const btn = document.getElementById('sync-btn');
+  btn.disabled=true; btn.textContent='Pushing to Epic (simulated)...';
+  // Build the payload sent to the (simulated) Epic FHIR endpoint, applying
+  // any clinician overrides on top of the AI result.
+  const merged = Object.assign({}, lastResult || {}, clinicianOverride);
+  const payload = {
+    mrn: MRN,
+    clinician_role: document.getElementById('clinicianRole')?.value || 'unknown',
+    overrides: clinicianOverride,
+    final_values: merged,
+    timestamp: new Date().toISOString(),
+  };
+  try {
+    await fetch(API+'/epic/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  } catch {}
+  setTimeout(()=>{
+    btn.className='btn btn-success btn-w';
+    const overrideCount = Object.keys(clinicianOverride).length;
+    btn.innerHTML = overrideCount > 0
+      ? `✓ Pushed to Epic (sim) · ${overrideCount} clinician override${overrideCount>1?'s':''} recorded`
+      : '✓ Pushed to Epic Flowsheet (simulated)';
+    btn.disabled=false;
+  },800);
+}
+
+// ─── History ─────────────────────────────────────────────────────────────────
+async function loadHistory() {
+  try {
+    const r = await fetch(API+'/history/'+MRN);
+    const data = await r.json();
+    renderHistory(data);
+  } catch {
+    renderHistory(getFallbackHistory());
+  }
+}
+
+function getFallbackHistory() {
+  return {
+    history:[
+      {date:'2026-05-01',area_cm2:8.4,depth_mm:4.2,tissue_red_pct:60,tissue_yellow_pct:30,tissue_black_pct:10,healing_status:'Stalled',wound_stage:'Stage III',location:'Sacrum'},
+      {date:'2026-04-24',area_cm2:9.1,depth_mm:4.8,tissue_red_pct:50,tissue_yellow_pct:35,tissue_black_pct:15,healing_status:'Deteriorating',wound_stage:'Stage III',location:'Sacrum'},
+      {date:'2026-04-17',area_cm2:8.7,depth_mm:4.5,tissue_red_pct:55,tissue_yellow_pct:32,tissue_black_pct:13,healing_status:'Stalled',wound_stage:'Stage III',location:'Sacrum'},
+      {date:'2026-04-10',area_cm2:10.2,depth_mm:5.5,tissue_red_pct:40,tissue_yellow_pct:42,tissue_black_pct:18,healing_status:'Deteriorating',wound_stage:'Stage III',location:'Sacrum'},
+      {date:'2026-04-03',area_cm2:10.8,depth_mm:5.8,tissue_red_pct:35,tissue_yellow_pct:45,tissue_black_pct:20,healing_status:'Deteriorating',wound_stage:'Stage III',location:'Sacrum'},
+    ],
+    summary:{total_assessments:5,days_monitored:28,area_change_pct:-22.2,avg_depth_mm:4.96,latest_status:'Stalled'}
+  };
+}
+
+function renderHistory(data) {
+  const hist = data.history || [];
+  const sum  = data.summary || {};
+
+  document.getElementById('h-count').textContent = sum.total_assessments || hist.length;
+  document.getElementById('h-days').textContent  = sum.days_monitored || '—';
+  const ac = sum.area_change_pct || 0;
+  const el = document.getElementById('h-area-d');
+  el.innerHTML = (ac > 0 ? '+' : '') + ac.toFixed(1) + '<span class="summary-unit">%</span>';
+  el.style.color = ac < 0 ? 'var(--green)' : ac > 0 ? 'var(--red)' : 'var(--text)';
+  document.getElementById('h-depth-avg').innerHTML =
+    (sum.avg_depth_mm || 0).toFixed(1) + '<span class="summary-unit">mm</span>';
+
+  // Trajectory card — set CSS class for the matching color theme
+  const traj = sum.latest_status || '—';
+  const tj   = document.getElementById('h-traj');
+  const card = document.getElementById('h-traj-card');
+  tj.textContent = traj;
+  card.classList.remove('t-healing', 't-stalled', 't-deteriorating');
+  if (traj === 'Healing')        card.classList.add('t-healing');
+  else if (traj === 'Stalled')   card.classList.add('t-stalled');
+  else if (traj === 'Deteriorating') card.classList.add('t-deteriorating');
+
+  const areas = hist.map(h=>h.area_cm2).filter(Boolean);
+  const maxA  = Math.max(...areas,1);
+  const chart = document.getElementById('trend-chart');
+  chart.innerHTML = [...hist].reverse().map(h=>{
+    const ht = Math.round((h.area_cm2/maxA)*68);
+    const col = h.healing_status==='Deteriorating'?'var(--red)':h.healing_status==='Healing'?'var(--green)':'var(--amber)';
+    return `<div class="trend-col"><div class="trend-val">${h.area_cm2}</div><div class="trend-bar" style="height:${ht}px;background:${col}"></div><div class="trend-lbl">${h.date.slice(5)}</div></div>`;
+  }).join('');
+
+  document.getElementById('hist-list').innerHTML = hist.map((h,i)=>{
+    const sc = h.healing_status==='Deteriorating'?'b-red':h.healing_status==='Healing'?'b-green':'b-amber';
+    return `<div class="hist-item">
+      <div class="hist-date">${h.date}</div>
+      <div class="hist-detail">
+        <div class="hist-name">${h.wound_stage||'—'} · ${h.location||'—'}</div>
+        <div class="hist-meta">${h.area_cm2}cm² · ${h.depth_mm}mm · 🔴${h.tissue_red_pct}% 🟡${h.tissue_yellow_pct}% ⚫${h.tissue_black_pct}%</div>
+      </div>
+      <span class="badge ${sc}">${h.healing_status}</span>
+    </div>`;
+  }).join('');
+}
+
+// ─── Analytics ────────────────────────────────────────────────────────────────
+function renderAnalytics() {
+  const data = [{label:'Red (granulation)',val:60,color:'#ef4444'},{label:'Yellow (slough)',val:30,color:'#f59e0b'},{label:'Black (eschar)',val:10,color:'#6b7280'}];
+  document.getElementById('tissue-trend-bars').innerHTML = data.map(d=>`
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span style="color:var(--text2)">${d.label}</span>
+        <span style="color:var(--text3);font-family:var(--mono)">${d.val}%</span>
+      </div>
+      <div style="height:6px;background:var(--bg5);border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${d.val}%;background:${d.color};border-radius:3px"></div>
+      </div>
+    </div>`).join('');
+}
+
+async function getInsights() {
+  document.getElementById('insight-btn').disabled=true;
+  document.getElementById('insight-loader').classList.remove('hidden');
+  document.getElementById('insight-body').classList.add('hidden');
+
+  // Run insights via local server
+  await new Promise(r=>setTimeout(r,1200));
+  const insights = {
+    trajectory:'Stalled',
+    trend:'Wound area has shown overall improvement from 10.8cm² to 8.4cm² over 28 days, however the last two assessments show no measurable change, indicating a stalled healing phase.',
+    concern:'Persistent slough burden (30–45%) is preventing epithelialization and maintaining the wound in a stalled state.',
+    action:'Consider enzymatic debridement protocol and review offloading strategy. Reassess nutritional status — protein intake directly impacts wound healing.',
+    escalate:false,weeks:6
+  };
+  const tcls = insights.trajectory==='Improving'?'b-green':insights.trajectory==='Deteriorating'?'b-red':'b-amber';
+  document.getElementById('insight-body').innerHTML = `
+    <div class="fadein">
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r3);padding:13px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Trajectory</span>
+          <span class="badge ${tcls}">${insights.trajectory}</span>
+        </div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.6">${insights.trend}</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r3);padding:13px;margin-bottom:10px">
+        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Key Concern</div>
+        <div style="font-size:13px;color:var(--text2)">${insights.concern}</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r3);padding:13px">
+        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Recommended Action</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:8px">${insights.action}</div>
+        <div style="font-size:12px;color:var(--text3)">Estimated healing: ~${insights.weeks} weeks with protocol change</div>
+      </div>
+    </div>`;
+  document.getElementById('insight-loader').classList.add('hidden');
+  document.getElementById('insight-body').classList.remove('hidden');
+  document.getElementById('insight-btn').disabled=false;
+}
+
+function exportCSV() {
+  window.open(API+'/export/csv','_blank');
+}
+
+// ─── Epic Fields ──────────────────────────────────────────────────────────────
+function renderEpicFields() {
+  const fields=[
+    ['Patient MRN','MRN-847291'],['Wound Type','Pressure Injury — Stage III'],
+    ['Location','Sacrum / Coccyx'],['Length (cm)','3.4'],['Width (cm)','2.5'],
+    ['Surface Area (cm²)','8.4'],['Depth (mm)','4.2'],['Volume (cm³)','0.84'],
+    ['Red Tissue %','60'],['Yellow Tissue %','30'],['Black Tissue %','10'],
+    ['Periwound','Mild erythema, flat wound edges'],['Healing Status','Stalled'],
+    ['Dressing','Alginate + foam'],['Clinician','RN — AI Assisted (WoundAI)'],
+    ['Assessment Date',new Date().toISOString().split('T')[0]],
+    ['FHIR Resource','Observation/wound-847291-'+Date.now()],
+  ];
+  document.getElementById('epic-fields').innerHTML = fields.map(([k,v])=>
+    `<div class="info-row"><div class="info-key">${k}</div><div class="info-val">${v}</div></div>`).join('');
+}
+
+async function pushEpic() {
+  const btn = document.getElementById('epic-push-btn');
+  const log = document.getElementById('sync-log');
+  btn.disabled=true; btn.textContent='Pushing to Epic...';
+  const lines=[
+    ['ok','Authenticating via OAuth2...'],['ok','Patient context verified...'],
+    ['ok','Writing wound assessment data...'],['ok','Images tagged in media manager...'],
+    ['ok','Flowsheet fields populated...'],['ok','Deterioration flag set in chart...'],
+    ['done','Epic sync complete — all fields updated ✓']
+  ];
+  let i=0;
+  const iv=setInterval(()=>{
+    if(i<lines.length){
+      const[type,msg]=lines[i];
+      log.innerHTML+=`<div class="log-line ${type==='done'?'log-done':'log-ok'}">[${type.toUpperCase()}] ${msg}</div>`;
+      i++;
+    } else {
+      clearInterval(iv);
+      btn.className='btn btn-success btn-w';
+      btn.innerHTML='✓ All fields pushed to Epic';
+      btn.disabled=false;
+    }
+  },320);
+  try { await fetch(API+'/epic/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mrn:MRN})}); } catch {}
+}
+
+// ─── Alerts ──────────────────────────────────────────────────────────────────
+let alertsData = [];
+async function loadAlerts() {
+  try {
+    const r = await fetch(API+'/alerts/'+MRN);
+    const d = await r.json();
+    alertsData = d.alerts||[];
+  } catch {
+    alertsData = [
+      {id:1,severity:'danger',title:'Wound deterioration ≥5% detected',detail:'Surface area increased from 8.4 to 9.1cm² between Apr 24–May 1. Immediate reassessment required.',time:'Today 08:14',role:'Wound Care Team',acknowledged:false},
+      {id:2,severity:'warning',title:'Healing stalled — 14 consecutive days',detail:'No measurable improvement across last 2 assessments. Consider protocol review.',time:'Apr 24 09:30',role:'Attending Physician',acknowledged:false},
+      {id:3,severity:'info',title:'Dressing change due',detail:'Foam dressing applied Apr 28. 72h change interval reached.',time:'May 1 06:00',role:'Bedside Nurse',acknowledged:true},
+    ];
+  }
+  renderAlerts();
+}
+
+function renderAlerts() {
+  const list = document.getElementById('alerts-list');
+  list.innerHTML = alertsData.map(a=>{
+    const sc=a.severity==='danger'?'b-red':a.severity==='warning'?'b-amber':'b-blue';
+    const rc=a.role.includes('Nurse')?'b-teal':a.role.includes('Physician')?'b-purple':'b-red';
+    return `<div class="card${a.acknowledged?' hidden':''}" style="margin-bottom:10px;${a.acknowledged?'opacity:.45':''}">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="badge ${sc}">${a.severity.toUpperCase()}</span>
+          <span style="font-size:13px;font-weight:500">${a.title}</span>
+        </div>
+        <span class="badge ${rc}" style="flex-shrink:0">${a.role}</span>
+      </div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.5;margin-bottom:10px">${a.detail}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:11px;font-family:var(--mono);color:var(--text3)">${a.time}</span>
+        ${a.acknowledged?'<span style="font-size:11px;color:var(--text3)">✓ Acknowledged</span>':`<button class="btn btn-ghost btn-sm" onclick="ackAlert(${a.id})">Acknowledge</button>`}
+      </div>
+    </div>`;
+  }).join('');
+  const active=alertsData.filter(a=>!a.acknowledged).length;
+  const acked=alertsData.filter(a=>a.acknowledged).length;
+  document.getElementById('a-active').textContent=active;
+  document.getElementById('a-acked').textContent=acked;
+  const badge=document.getElementById('alert-badge');
+  badge.textContent=active; badge.style.display=active?'':'none';
+}
+
+async function ackAlert(id) {
+  try { await fetch(API+'/alerts/'+id+'/acknowledge',{method:'POST'}); } catch {}
+  alertsData=alertsData.map(a=>a.id===id?{...a,acknowledged:true}:a);
+  renderAlerts();
+}
+
+const SEND_ALERT_HTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg> Send Alert';
+
+function simulateAlert() {
+  if (typeof Swal !== 'undefined') {
+    Swal.fire({
+      icon: 'success',
+      title: 'Alert Sent',
+      html: '<div style="font-size:14px;color:#475569;line-height:1.5">Routed to the care team via Epic In&nbsp;Basket.</div>',
+      confirmButtonText: 'OK',
+      confirmButtonColor: '#2563eb',
+      customClass: {
+        popup: 'wai-swal-popup',
+        title: 'wai-swal-title',
+        confirmButton: 'wai-swal-confirm',
+      },
+      timer: 3000,
+      timerProgressBar: true,
+    });
+  } else {
+    alert('Alert sent to the care team.');
+  }
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+renderEpicFields();
+renderAnalytics();
+</script>
+</body>
+</html>

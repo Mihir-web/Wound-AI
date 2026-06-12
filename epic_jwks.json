@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "use": "sig",
+      "alg": "RS384",
+      "kid": "woundai-sandbox-2026",
+      "n": "ofNYnCPUK1KCV99C2bhxXEtSB5aQN-SOayp1Q0OVedBYuNoLKRdzBKI-dL2ThbwDiXlry0Z-Yto0snWVU225RZjlHkUFJPrrCxMymVbpXQoIJ7fj5I6FQ4hhQjL0czmTuishfEq-EeHaKc7FAq54BxG7l8AKidhHrarSXAH0jNtXN9jNJtUCwceTdETvV1cgNxsdS05SJ3jkqjoI2XWIJCsZT0Xy5ga4-kMsx2ujNHAZ4NN3Gk-3wcwucUC8T0vUOXf7AJ53cIUIyW5XXi4g-kmRIZH-DjFFe8NULTbYkPWjziT6-XofAYK-o9T59FxQiCuV3gpuqwAhuj1ajuUffQ",
+      "e": "AQAB"
+    }
+  ]
+}
